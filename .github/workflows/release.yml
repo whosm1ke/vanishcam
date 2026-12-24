@@ -40,7 +40,7 @@ jobs:
           nuget install Tools.InnoSetup -Version 7.1.1 -OutputDirectory tools -ExcludeVersion
           python packaging/build.py --installer tools/Tools.InnoSetup/tools/ISCC.exe
           Get-ChildItem dist/*-setup.exe | ForEach-Object {
-            "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" | Set-Content "$($_.FullName).sha256"
+            "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)`n" | Set-Content -NoNewline "$($_.FullName).sha256"
           }
 
       - name: Release
