@@ -26,16 +26,17 @@ Column {
             readonly property bool waits: pane.recording === name
             readonly property bool busy: S.busyKeys.indexOf(name) >= 0
             width: pane.width
-            height: 43
+            height: Math.max(43, side.height + 8, what.height + 12)
             Rectangle { width: parent.width; height: 1; color: Theme.line }
-            Txt { height: parent.height; text: Theme.t(line.modelData[1]) }
+            Txt { id: what; width: Math.min(implicitWidth, parent.width - keys.width - 14); anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; visible: pane.width > 560 || !line.waits && !line.busy; text: Theme.t(line.modelData[1]) }
             Row {
+                id: side
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: 14
-                Txt { visible: line.waits; height: 34; color: Theme.ink2; text: Theme.t("hotkeys.press_a_letter_delete_removes") }
-                Row { visible: line.busy && !line.waits; height: 34; spacing: 7
+                Txt { visible: line.waits; width: Math.min(implicitWidth, pane.width - keys.width - 14); anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; color: Theme.ink2; text: Theme.t("hotkeys.press_a_letter_delete_removes") }
+                Row { visible: line.busy && !line.waits; anchors.verticalCenter: parent.verticalCenter; spacing: 7
                     Icon { anchors.verticalCenter: parent.verticalCenter; name: "warn"; stroke: 1.5; color: Theme.err }
-                    Txt { height: 34; color: Theme.err; font.weight: Font.Medium; text: Theme.t("hotkeys.ctrl_alt_is_taken_by", { letter: line.letter }) } }
+                    Txt { width: Math.min(implicitWidth, pane.width - keys.width - 40); wrapMode: Text.Wrap; color: Theme.err; font.weight: Font.Medium; text: Theme.t("hotkeys.ctrl_alt_is_taken_by", { letter: line.letter }) } }
                 T.AbstractButton {
                     id: keys
                     implicitWidth: caps.implicitWidth + 12

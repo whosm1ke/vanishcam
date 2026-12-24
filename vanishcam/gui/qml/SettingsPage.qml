@@ -3,8 +3,15 @@ import QtQuick.Templates as T
 
 Item {
     id: page
-    readonly property string section: S.route.split(":")[1] || "guard"
+    // A narrow window has room for one thing at a time: first the list of sections, then the chosen section.
+    readonly property bool stacked: width < 660
+    readonly property bool searching: words.text.trim() !== ""
+    readonly property string section: S.route.split(":")[1] || ""
     readonly property bool narrow: width < 720
+    // The editors work only for the page named in the route, so the default page must be named too.
+    function settle() { if (!stacked && section === "") app.go("settings:guard") }
+    onStackedChanged: settle()
+    Component.onCompleted: settle()
     readonly property var go: Window.window ? Window.window.go : (() => {})
     readonly property var nav: [
         { title: "common.modes", items: [["guard", "section.guard"], ["light", "section.light"], ["loop", "section.loop"], ["echo", "section.echo"]] },
@@ -15,18 +22,20 @@ Item {
     Flickable {
         id: menu
         x: 16
-        width: page.narrow ? 188 : 232
-        height: parent.height
+        visible: !page.stacked || page.section === "" || page.searching
+        width: page.stacked ? parent.width - 32 : page.narrow ? 188 : 232
+        height: page.stacked && page.searching ? 46 : parent.height
         contentHeight: column.height + 16
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+        T.ScrollBar.vertical: Bar { id: menuBar }
         Column {
             id: column
-            width: parent.width
+            width: parent.width - (menuBar.visible ? 14 : 0)
             spacing: 1
             Field { id: words; width: parent.width; implicitHeight: 38; leftPadding: 38; placeholderText: Theme.t("settings.find_a_setting"); name: Theme.t("settings.search_settings"); Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 15; stroke: 1.5; color: Theme.inkRecess } }
             Repeater {
-                model: page.nav
+                model: page.stacked && page.searching ? [] : page.nav
                 Column {
                     required property var modelData
                     width: column.width
@@ -37,9 +46,9 @@ Item {
                         T.AbstractButton {
                             id: item
                             required property var modelData
-                            readonly property bool on: page.section === modelData[0] && words.text.trim() === ""
+                            readonly property bool on: page.section === modelData[0] && !page.searching
                             width: column.width
-                            height: 32
+                            height: page.stacked ? 38 : 32
                             hoverEnabled: true
                             focusPolicy: Qt.StrongFocus
                             Accessible.role: Accessible.PageTab
@@ -64,9 +73,11 @@ Item {
 
     Flickable {
         id: scroll
-        x: menu.x + menu.width + (page.narrow ? 16 : 32)
+        visible: !page.stacked || page.section !== "" || page.searching
+        x: page.stacked ? 16 : menu.x + menu.width + (page.narrow ? 16 : 32)
+        y: page.stacked && page.searching ? 54 : 0
         width: parent.width - x - 8
-        height: parent.height
+        height: parent.height - y
         contentHeight: pane.height + 24
         boundsBehavior: Flickable.StopAtBounds
         clip: true
@@ -74,7 +85,7 @@ Item {
         Loader {
             id: pane
             width: scroll.width - 16
-            source: words.text.trim() !== "" ? "SearchPane.qml" : ({ guard: "GuardPane.qml", light: "LightPane.qml", loop: "LoopPane.qml", gesture: "GesturesPane.qml", hotkeys: "HotkeysPane.qml", look: "LookPane.qml", sets: "SetsPane.qml" })[page.section] || "SectionPane.qml"
+            source: page.searching ? "SearchPane.qml" : page.section === "" ? "" : ({ guard: "GuardPane.qml", light: "LightPane.qml", loop: "LoopPane.qml", gesture: "GesturesPane.qml", hotkeys: "HotkeysPane.qml", look: "LookPane.qml", sets: "SetsPane.qml" })[page.section] || "SectionPane.qml"
             onSourceChanged: scroll.contentY = 0
             Binding { target: pane.item; property: "words"; value: words.text.trim(); when: pane.status === Loader.Ready && pane.item.hasOwnProperty("words") }
             Binding { target: pane.item; property: "section"; value: page.section; when: pane.status === Loader.Ready && pane.item.hasOwnProperty("section") }

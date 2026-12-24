@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Templates as T
 
 // The main window. The full, compact (above the tray) and low (200% scale) forms have the same parts.
 Item {
@@ -136,12 +137,14 @@ Item {
             contentHeight: stack.height + 12
             boundsBehavior: Flickable.StopAtBounds
             clip: true
+            T.ScrollBar.vertical: Bar { }
             Column {
                 id: stack
                 x: 16
                 width: parent.width - 32
                 spacing: 14
-                Live { width: parent.width; height: Math.round(width * 9 / 16) }
+                // In a very low window the picture gets smaller: the shutter must always be in sight.
+                Live { anchors.horizontalCenter: parent.horizontalCenter; height: Math.min(Math.round(parent.width * 9 / 16), Math.max(110, page.height - 126)); width: Math.min(parent.width, Math.round(height * 16 / 9)) }
                 Gate { width: parent.width }
                 Row {
                     width: parent.width

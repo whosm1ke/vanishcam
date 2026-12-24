@@ -85,7 +85,7 @@ Item {
                             y: parent.height - 21
                             x: 3
                             spacing: 8
-                            Txt { width: Math.min(implicitWidth, tile.width - 44); elide: Text.ElideRight; size: 13; text: tile.item ? tile.item.name : Theme.t("effects.create_your_own"); font.weight: tile.on ? Font.DemiBold : Font.Normal }
+                            Txt { width: Math.min(implicitWidth, tile.width - 44); elide: Text.ElideRight; size: 13; text: tile.item ? tile.item.name : Theme.t("effects.new"); font.weight: tile.on ? Font.DemiBold : Font.Normal }
                             Rectangle { visible: tile.item !== null && tile.item.main; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 5; radius: 2.5; color: Theme.brass }
                         }
                     }

@@ -10,8 +10,8 @@ Column {
             width: pane.width
             height: 54
             Rectangle { width: parent.width; height: 1; color: Theme.line }
-            Txt { height: parent.height; width: parent.width - 240; elide: Text.ElideRight; font.weight: Font.Medium; text: modelData.label }
-            Row { anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 8
+            Txt { height: parent.height; width: parent.width - acts.width - 12; elide: Text.ElideRight; font.weight: Font.Medium; text: modelData.label }
+            Row { id: acts; anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 8
                 Key { visible: modelData.own; kind: "quiet"; implicitHeight: 38; pad: 8; text: Theme.t("common.delete"); onClicked: { bye.name_ = modelData.name; bye.open() } }
                 Key { implicitHeight: 38; text: Theme.t("presets.apply"); onClicked: app.usePreset(modelData.name) } }
         }

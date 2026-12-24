@@ -57,7 +57,7 @@ Column {
             width: pane.two ? (pane.width - 28) * 0.5 : pane.width
             spacing: 6
             Txt { width: parent.width; size: 20; font.weight: Font.DemiBold; elide: Text.ElideRight; text: S.look.name || "" }
-            Txt { width: parent.width; size: 13; color: Theme.ink2; text: S.look.unsaved ? Theme.t("common.you_have_unsaved_changes") : Theme.t("light_page.relief") + ": " + S.depth }
+            Txt { width: parent.width; size: 13; wrapMode: Text.Wrap; color: Theme.ink2; text: S.look.unsaved ? Theme.t("common.you_have_unsaved_changes") : Theme.t("light_page.relief") + ": " + S.depth }
             Segments { choices: [{ value: "0", label: "1" }, { value: "1", label: "2" }, { value: "2", label: "3" }, { value: "room", label: "light_page.room" }, { value: "ways", label: "light_page.behaviour" }]; current: pane.part; onPicked: value => pane.part = value }
             Column {
                 visible: pane.lamp >= 0

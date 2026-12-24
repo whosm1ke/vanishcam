@@ -23,6 +23,8 @@ Window {
         app.go(route)
     }
 
+    function back() { go(S.route.startsWith("settings:") && width < 660 ? "settings" : "main") }
+
     Rectangle {
         id: bar
         width: parent.width
@@ -35,7 +37,7 @@ Window {
             x: win.deep ? 8 : 16
             height: parent.height
             spacing: win.deep ? 4 : 10
-            Key { visible: win.deep; kind: "quiet"; sign: "back"; hint: Theme.t("common.back"); implicitHeight: 32; implicitWidth: 36; anchors.verticalCenter: parent.verticalCenter; onClicked: win.go("main") }
+            Key { visible: win.deep; kind: "quiet"; sign: "back"; hint: Theme.t("common.back"); implicitHeight: 32; implicitWidth: 36; anchors.verticalCenter: parent.verticalCenter; onClicked: win.back() }
             Image { visible: !win.deep; source: "image://pictures/app/36"; sourceSize: Qt.size(36, 36); width: 18; height: 18; anchors.verticalCenter: parent.verticalCenter }
             Txt { text: !win.deep ? "VanishCam" : S.route === "effects" ? Theme.t("window.effects") : Theme.t("common.settings"); font.weight: Font.DemiBold; height: parent.height; Accessible.role: Accessible.Heading }
         }
@@ -139,7 +141,7 @@ Window {
         onAccepted: { S.route.startsWith("settings") ? look.revert() : fx.revert(); app.go(route) }
     }
 
-    Shortcut { sequence: "Esc"; enabled: win.deep; onActivated: win.go("main") }
+    Shortcut { sequence: "Esc"; enabled: win.deep; onActivated: win.back() }
     Shortcut { sequence: "Esc"; enabled: S.page === "count"; onActivated: app.cancelCapture() }
     Shortcut { sequence: "Ctrl+,"; enabled: S.page === "main"; onActivated: win.go("settings") }
     Shortcut { sequence: "Ctrl+E"; enabled: S.page === "main"; onActivated: win.go("effects") }
