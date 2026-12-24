@@ -15,8 +15,8 @@ from pathlib import Path
 from typing import Any
 
 from . import settings
-from .base import CONFIG_FILE, PRESETS_DIR, UserError, log, write_json
-from .i18n import Text, english, t
+from .base import CONFIG_FILE, PRESETS_DIR, UserError, keep_aside, log, write_json
+from .i18n import Text, english, t, why
 
 
 @dataclass(frozen=True)
@@ -386,7 +386,10 @@ class Options:
                 raise ValueError(Text("value.object"))
         except (OSError, ValueError, AttributeError) as error:
             log.warning("Settings not read: %s", english(error))
-            return Text("notice.settings_unreadable", file=path.name, reason=error)
+            try:
+                return Text("notice.settings_broken", file=keep_aside(path).name)
+            except OSError:
+                return Text("notice.settings_unreadable", file=path.name, reason=why(error))
         self._extra = extra
         problems = self.apply(values)
         return Text("notice.settings_partly", reason=problems[0]) if problems else None

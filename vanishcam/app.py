@@ -45,6 +45,7 @@ from .library import RANDOM
 from .light import LightLibrary, LightRig
 from .looper import LoopStation
 from .models import DEPTH_MODEL, FACE_DETECTOR, FACE_RECOGNIZER, ModelFile, download_models, failure_reason, required_models
+from .notices import NoticeQueue
 from .options import OPTIONS, opt, preset_label
 from .preview import PreviewThread
 from .scene import SceneJob, SceneRenderer
@@ -70,7 +71,8 @@ class App(QObject):
         self.restart_wanted = False
         self._in_tray = in_tray                  # started together with Windows: do not show the window
         self._posted: queue.SimpleQueue[Callable[[], None]] = queue.SimpleQueue()
-        self._notices: list[Text] = []
+        self._notices: list[Text] = []           # what has to wait for the tray icon
+        self._queue = NoticeQueue()
         self._threads: list[threading.Thread] = []
         self._matting_model: Matting | None = None
         self.sound = EffectSound()
@@ -109,7 +111,7 @@ class App(QObject):
                        cameras=[], cameraName="", cameraLive=False, cameraLost=False, output="wait", locked=True,
                        hidden=False, moving=False, gone=False, share=0.0, countLeft=0, person=False, busyKeys=[],
                        backgroundAt="", restart=False, handText="", version=QT_VERSION, countShare=0.0, effectName="",
-                       effectSeconds=0.0, random=False, gestures=True, sound=True, paused=False, fxMain=0, noticeAt=0.0)
+                       effectSeconds=0.0, random=False, gestures=True, sound=True, paused=False, fxMain=0)
         self._put_prefs()
         self.shell = Shell(self)
         self._timer = QTimer(self)
@@ -121,15 +123,15 @@ class App(QObject):
         self._posted.put(action)
 
     def notify(self, text: Text) -> None:
-        log.info("Notice: %s", text.english)
         self.post(lambda: self.show_notice(text))
 
     def show_notice(self, text: Text) -> None:
         if not self.shell.ready:
             self._notices.append(text)           # shown as soon as the tray icon appears
-        elif self.shell.window_active:
-            self.state.put(notice=str(text))     # the window is in front of the person: a line in it is enough
-            self.state.put(noticeAt=time.perf_counter())
+            return
+        log.info("Notice: %s", text.english)
+        if self.shell.window_active:
+            self._queue.add(text, time.perf_counter())       # the window is in front of the person: a line is enough
         else:
             self.shell.message(str(text))
 
@@ -739,8 +741,8 @@ class App(QObject):
         now = time.perf_counter()
         if self._save_at is not None and now > self._save_at:
             self._save_options()
-        if self.state.get("notice") and now - self.state.get("noticeAt", 0.0) > 5.0:
-            self.state.put(notice="")
+        self._queue.tick(now)
+        self.state.put(notice=str(self._queue.current or ""))
         if self.engine is None:
             self.state.put(problem=self._problem)
             self.shell.tick()
@@ -940,7 +942,9 @@ def main(problem: Text | None = None, tray: bool = False, check: bool = False, s
     if check:
         return self_check()
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    mutex = kernel32.CreateMutexW(None, False, f"Local\\{APP_NAME}{' test' if simulated else ''}")
+    # A test may run next to the real app and next to other tests with their own folders.
+    single = f"{APP_NAME} {str(DATA_DIR).replace(os.sep, '/')}" if simulated else APP_NAME
+    mutex = kernel32.CreateMutexW(None, False, f"Local\\{single}")
     if ctypes.get_last_error() == 183:           # ERROR_ALREADY_EXISTS
         system_message(t("error.already_running", app=APP_NAME), error=False)
         return 0

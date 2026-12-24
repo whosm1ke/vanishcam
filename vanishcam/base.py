@@ -6,6 +6,7 @@ import ctypes
 import json
 import logging
 import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +49,13 @@ class UserError(Exception):
     def __init__(self, text: Text, code: str = "") -> None:
         super().__init__(text)
         self.code = code
+
+
+def keep_aside(path: Path) -> Path:
+    """Renames a damaged file, so that the next save does not destroy what can still be read by a person."""
+    spare = path.with_name(f"{path.stem}.broken-{time.strftime('%Y%m%d-%H%M%S')}{path.suffix}")
+    path.replace(spare)
+    return spare
 
 
 def write_json(path: Path, data: Any) -> None:

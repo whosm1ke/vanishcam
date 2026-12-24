@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .base import UserError, log, write_json
-from .i18n import Text, english, t
+from .i18n import Text, english, t, why
 
 RANDOM = "random"                # instead of an id: a different one each time
 OWN_PREFIX = "own/"
@@ -42,7 +42,7 @@ class Library[T]:
                 own[OWN_PREFIX + path.stem] = self._parse(data, OWN_PREFIX + path.stem, path.stem)
             except (OSError, ValueError, TypeError) as error:
                 log.warning("%s %s: %s", self._kind, path.name, english(error))
-                problems.append(Text("notice.file_skipped", file=path.name, reason=error))
+                problems.append(Text("notice.file_skipped", file=path.name, reason=why(error)))
         with self._lock:
             self._own = own
         return problems

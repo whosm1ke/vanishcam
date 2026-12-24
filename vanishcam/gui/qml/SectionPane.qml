@@ -18,11 +18,12 @@ Column {
         radius: 10
         color: Theme.soft
         Txt { x: 16; height: parent.height; width: parent.width - 220; elide: Text.ElideRight; text: Theme.t("settings.restart_the_app_to_apply") }
-        Key { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } kind: "plate"; text: Theme.t("settings.restart"); onClicked: app.restart() }
+        Key { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } kind: "plate"; text: Theme.t("settings.restart"); onClicked: S.hidden ? exposed.open() : app.restart() }
     }
     Options {
         width: parent.width
         groups: cfg.section(pane.section).filter(g => g.id !== "hotkeys")
     }
+    Sheet { id: exposed; title: Theme.t("settings.the_call_will_see_you"); text: Theme.t("settings.you_are_hidden_now"); yes: Theme.t("settings.restart_anyway"); onAccepted: app.restart() }
     Sheet { id: sure; title: Theme.t("settings.restore_the_defaults"); text: Theme.t("settings.every_setting_in_this_section"); yes: Theme.t("settings.reset_section"); onAccepted: cfg.reset(pane.section) }
 }

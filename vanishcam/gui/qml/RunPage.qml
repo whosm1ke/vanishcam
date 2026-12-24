@@ -86,6 +86,8 @@ Duo {
                 CameraRow { required property var modelData; required property int index; width: parent.width; name: modelData.name; on: modelData.on; onPicked: app.useCamera(index) }
             }
             Key { kind: "quiet"; pad: 0; text: Theme.t("setup.refresh_the_list"); onClicked: app.findCameras() }
+            Txt { topPadding: 6; text: Theme.t("look_page.language"); color: Theme.ink2 }
+            Segments { choices: [{ value: "en", label: "pref.language.en" }, { value: "uk", label: "pref.language.uk" }]; current: S.language; onPicked: value => app.setPref("language", value) }
         },
         Column {
             visible: run.step === "output"

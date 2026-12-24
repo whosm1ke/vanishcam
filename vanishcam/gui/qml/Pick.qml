@@ -15,6 +15,8 @@ T.ComboBox {
     valueRole: "value"
     currentIndex: { for (let n = 0; n < choices.length; n++) if (choices[n].value === current) return n; return -1 }
     onActivated: index => picked(choices[index].value)
+    FontMetrics { id: letters; font: pick.contentItem.font }
+    readonly property real longest: choices.reduce((most, item) => Math.max(most, letters.advanceWidth(label(item))), 0)
     implicitWidth: 236
     implicitHeight: 40
     hoverEnabled: true
@@ -45,7 +47,8 @@ T.ComboBox {
     }
     popup: T.Popup {
         y: pick.height + 6
-        width: Math.max(pick.width, 200)
+        width: Math.ceil(Math.max(pick.width, 200, pick.longest + 56))      // as wide as the longest line needs
+        x: Math.min(0, pick.width - width)
         padding: 5
         implicitHeight: Math.min(contentItem.implicitHeight + 10, 360)
         margins: 8

@@ -10,9 +10,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .base import FACES_FILE, UserError, log, write_json
+from .base import FACES_FILE, UserError, keep_aside, log, write_json
 from .common import Latest
-from .i18n import Text, english
+from .i18n import Text, english, why
 from .models import FACE_DETECTOR, FACE_RECOGNIZER
 from .options import opt
 
@@ -48,7 +48,10 @@ class KnownFaces:
                 raise ValueError(Text("value.faces"))
         except (OSError, ValueError, TypeError, AttributeError) as error:
             log.warning("Faces not read: %s", english(error))
-            return Text("notice.faces_unreadable", reason=error)
+            try:
+                return Text("notice.faces_broken", file=keep_aside(self._path).name)
+            except OSError:
+                return Text("notice.faces_unreadable", reason=why(error))
         self.people = people
         return None
 

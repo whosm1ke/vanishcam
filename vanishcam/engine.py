@@ -344,7 +344,7 @@ class Engine(threading.Thread):
         self._modes_since = None
         self._failures = [at for at in self._failures if now - at < 10.0] + [now]
         self._retry_at = now + 0.4
-        if was_animating or len(self._failures) == 1:
+        if was_animating or len(self._failures) == 2:    # a single hiccup is over before anybody could read about it
             self._notify(Text("notice.failed_room" if self.hidden or self.guarding else "notice.failed_video"))
         if len(self._failures) >= 5:                 # stop trying: turn the decorations off, keep the protection
             self._failures = []

@@ -45,8 +45,10 @@ def test_damaged_file_gives_an_explanation_and_the_defaults(tmp_path):
     path = tmp_path / "config.json"
     path.write_text("{", encoding="utf-8")
     options = Options()
-    assert "config.json" in str(options.load(path))
+    assert "damaged" in str(options.load(path))
     assert options.changed() == {}
+    options.save(path)
+    assert next(tmp_path.glob("config.broken-*.json")).read_text(encoding="utf-8") == "{", "not overwritten by the next save"
 
 
 def test_one_wrong_value_does_not_spoil_the_rest(tmp_path):

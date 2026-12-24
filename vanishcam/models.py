@@ -80,11 +80,12 @@ def failure_reason(error: BaseException) -> Text:
     """Says in plain words why a model is missing. The technical reason stays in the log."""
     if isinstance(error, DamagedFile):
         return Text("reason.damaged")
-    for sign, key in (("timed out", "timeout"), ("getaddrinfo", "offline"), ("certificate", "certificate"),
-                      ("http error", "refused"), ("no space", "disk_full")):
+    for sign, key in (("timed out", "timeout"), ("getaddrinfo", "offline"), ("unreachable", "offline"),
+                      ("certificate", "certificate"), ("http error", "refused"), ("no space", "disk_full"),
+                      ("winerror 100", "unreachable")):          # the network errors of Windows: refused, reset, aborted
         if sign in str(error).lower():
             return Text(f"reason.{key}")
-    return Text("reason.other", reason=error)
+    return Text("reason.other", reason=getattr(error, "reason", None) or error)
 
 
 def required_models() -> list[ModelFile]:

@@ -50,6 +50,8 @@ def test_damaged_file_on_the_disk_is_not_used(server):
     (ssl.SSLCertVerificationError("certificate verify failed"), "proxy or antivirus"),
     (urllib.error.HTTPError("https://example.com", 404, "Not Found", None, None), "refused"),
     (OSError(28, "No space left on device"), "disk is full"),
+    (urllib.error.URLError(ConnectionRefusedError(10061, "[WinError 10061] refused")), "cannot reach the server"),
+    (urllib.error.URLError("odd"), "Reason: odd"),
     (OSError("something else"), "Reason: something else")])
 def test_reasons_are_in_plain_words(error, text):
     assert text in str(failure_reason(error))

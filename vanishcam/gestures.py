@@ -20,10 +20,10 @@ from mediapipe.tasks.python import BaseOptions, vision
 from mediapipe.tasks.python.components.processors import ClassifierOptions
 
 from . import simulation
-from .base import log, write_json
+from .base import keep_aside, log, write_json
 from .common import Latest
 from .effects import EffectLibrary
-from .i18n import Text, t
+from .i18n import Text, t, why
 from .models import GESTURE_MODEL
 from .options import opt
 from .settings import GESTURE_HOLD_SECONDS
@@ -338,11 +338,10 @@ class Profile:
                 raise ValueError(Text("value.text", key="default_effect"))
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             log.exception("Gestures not read")
-            spare = self.path.with_name(f"profile.broken-{time.strftime('%Y%m%d-%H%M%S')}.json")
             try:
-                self.path.replace(spare)
+                spare = keep_aside(self.path)
             except OSError:
-                return Text("notice.profile_unreadable", file=self.path.name, reason=error)
+                return Text("notice.profile_unreadable", file=self.path.name, reason=why(error))
             return Text("notice.profile_broken", file=spare.name)
         if data.get("version", 1) < 2:               # an old profile: add the gestures for the newer modes
             taken = {combo.steps for combo in combos}

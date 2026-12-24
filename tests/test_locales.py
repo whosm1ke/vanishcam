@@ -45,7 +45,7 @@ def built_keys() -> set[str]:
     keys |= {f"pref.{name}.{value}" for name, values in CHOICES.items() for value in values}
     keys |= {f"option.system.key_{name}" for name in HOTKEYS}
     keys |= {f"depth.{state}" for state in ("off", "detailed", "late", "fast", "too_slow", "no_directml")}
-    keys |= {f"reason.{name}" for name in ("timeout", "offline", "certificate", "refused", "disk_full")}
+    keys |= {f"reason.{name}" for name in ("timeout", "offline", "unreachable", "certificate", "refused", "disk_full")}
     keys |= {f"error.{kind}_exists" for kind in ("effect", "light")}
     keys |= {f"guard.{who}_{others}" for who in ("you", "away") for others in ("alone", "and_others")}
     keys |= {f"band.status_{state}" for state in ("playing", "paused")}

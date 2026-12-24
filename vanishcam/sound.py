@@ -15,7 +15,7 @@ import sounddevice
 from .base import SOUNDS_DIR, log
 from .common import smoothstep
 from .effects import SOUNDS, Effect
-from .i18n import Text
+from .i18n import Text, why
 from .options import opt
 
 SOUND_RATE = 44_100
@@ -207,7 +207,7 @@ class EffectSound:
             except Exception as error:
                 source = effect.sound_vanish if vanishing else effect.sound_appear
                 log.warning("Sound %s: %s", source, error)
-                problems.append(Text("notice.sound_unreadable", file=source, reason=error))
+                problems.append(Text("notice.sound_unreadable", file=Path(source).name, reason=why(error)))
         return problems[0] if problems else None
 
     def _clip(self, effect: Effect, vanishing: bool) -> _Clip | None:

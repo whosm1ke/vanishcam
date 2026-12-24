@@ -82,6 +82,15 @@ class Text:
         return t.translate(DEFAULT, self.key, {name: english(value) for name, value in self.values.items()})
 
 
+def why(error: BaseException) -> Text | str:
+    """The reason a file could not be read, in words that make sense without knowing the code."""
+    if error.args and isinstance(error.args[0], Text):
+        return error.args[0]
+    if isinstance(error, OSError):
+        return error.strerror or str(error)
+    return Text("reason.damaged_file")
+
+
 def english(value: Any) -> Any:
     """The same thing for the log: a Text, or an error made with a Text, in English."""
     if isinstance(value, BaseException) and value.args and isinstance(value.args[0], Text):

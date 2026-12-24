@@ -27,7 +27,7 @@ dist/
 /backgrounds/
 config.json
 profile.json
-profile.broken-*.json
+*.broken-*.json
 faces.json
 ui.json
 

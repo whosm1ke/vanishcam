@@ -22,7 +22,7 @@ Item {
     Loader {
         id: control
         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-        sourceComponent: ({ slider: slider, "switch": toggle, choice: choice, color: color, text: line })[row.option.kind]
+        sourceComponent: ({ slider: slider, "switch": toggle, choice: choice, text: line })[row.option.kind]
     }
     Component {
         id: slider
@@ -36,6 +36,5 @@ Item {
     }
     Component { id: toggle; Toggle { on: row.value; name: Theme.t(row.label); onPicked: on => cfg.set(row.option.key, on) } }
     Component { id: choice; Pick { width: row.side; height: 38; choices: row.option.choices; current: row.value; name: Theme.t(row.label); onPicked: value => cfg.set(row.option.key, value) } }
-    Component { id: color; Swatch { value: row.value; name: Theme.t(row.label); onPicked: value => cfg.set(row.option.key, value) } }
     Component { id: line; Field { width: row.side; height: 38; text: row.value; name: Theme.t(row.label); onEditingFinished: cfg.set(row.option.key, text) } }
 }

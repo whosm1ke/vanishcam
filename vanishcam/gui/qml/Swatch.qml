@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Dialogs
 import QtQuick.Templates as T
 
 T.AbstractButton {
@@ -13,8 +12,8 @@ T.AbstractButton {
     focusPolicy: Qt.StrongFocus
     Accessible.name: name + ", " + value
     Keys.onReturnPressed: click()
-    onClicked: { dialog.selectedColor = value; dialog.open() }
-    ColorDialog { id: dialog; title: swatch.name; onAccepted: swatch.picked(selectedColor.toString()) }
+    onClicked: dialog.open()
+    ColourSheet { id: dialog; title: swatch.name; colour: swatch.value; onPicked: value => swatch.picked(value) }
     background: Item {
         Rectangle { y: 2; width: parent.width; height: parent.height; radius: 8; color: Theme.edge }
         Rectangle { width: parent.width; height: parent.height; radius: 8; color: swatch.hovered ? Theme.hover(Theme.key) : Theme.key }
