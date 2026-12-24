@@ -50,7 +50,7 @@ T.AbstractButton {
     background: Item {
         Rectangle { y: 1; width: parent.width; height: parent.height; radius: shutter.z_.r; color: Theme.dark ? "#2B342F" : "#F2F4F0" }
         Rectangle { anchors.fill: parent; radius: shutter.z_.r; color: Theme.recess }
-        Rectangle { x: 2; width: parent.width - 4; height: 9; radius: shutter.z_.r; opacity: 0.8; gradient: Gradient { GradientStop { position: 0; color: Theme.shade } GradientStop { position: 1; color: "transparent" } } }
+        Shade { radius: shutter.z_.r; depth: 9; opacity: 0.8 }
         Focus { of: shutter; radius: shutter.z_.r + 4 }
     }
     contentItem: Item {

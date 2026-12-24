@@ -74,17 +74,19 @@ Item {
     Flickable {
         id: scroll
         visible: !page.stacked || page.section !== "" || page.searching
-        x: page.stacked ? 16 : menu.x + menu.width + (page.narrow ? 16 : 32)
+        x: (page.stacked ? 16 : menu.x + menu.width + (page.narrow ? 16 : 32)) - 6     // 6 px more, or the focus ring is cut off
         y: page.stacked && page.searching ? 54 : 0
         width: parent.width - x - 8
         height: parent.height - y
-        contentHeight: pane.height + 24
+        contentHeight: pane.y + pane.height + 24
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         T.ScrollBar.vertical: Bar { }
         Loader {
             id: pane
-            width: scroll.width - 16
+            x: 6
+            y: 4
+            width: scroll.width - 22
             source: page.searching ? "SearchPane.qml" : page.section === "" ? "" : ({ guard: "GuardPane.qml", light: "LightPane.qml", loop: "LoopPane.qml", gesture: "GesturesPane.qml", hotkeys: "HotkeysPane.qml", look: "LookPane.qml", sets: "SetsPane.qml" })[page.section] || "SectionPane.qml"
             onSourceChanged: scroll.contentY = 0
             Binding { target: pane.item; property: "words"; value: words.text.trim(); when: pane.status === Loader.Ready && pane.item.hasOwnProperty("words") }

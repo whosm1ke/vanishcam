@@ -119,7 +119,10 @@ class Shell(QObject):
         for font in FONTS.glob("*.ttf"):
             QFontDatabase.addApplicationFont(str(font))
         QQuickStyle.setStyle("Basic")            # the colour dialog cannot restyle the native controls
-        QQuickWindow.setTextRenderType(QQuickWindow.TextRenderType.NativeTextRendering)
+        # Native letters are the sharpest, but at 125% or 150% those between two pixels lose a part of their strokes.
+        whole = qt.primaryScreen().devicePixelRatio().is_integer()
+        kinds = QQuickWindow.TextRenderType
+        QQuickWindow.setTextRenderType(kinds.NativeTextRendering if whole else kinds.QtTextRendering)
         qt.styleHints().colorSchemeChanged.connect(lambda _scheme: self.restyle())
         self._system_dark = qt.styleHints().colorScheme() == Qt.ColorScheme.Dark
 

@@ -34,7 +34,7 @@ Window {
             Accessible.name: S.gone ? Theme.t("common.youre_hidden") : Theme.t("common.youre_visible")
             onClicked: tip.lost ? app.go("main") : app.toggle()
             onDoubleClicked: app.go("main")
-            background: Rectangle { radius: 13; color: Theme.recess; Rectangle { x: 2; width: parent.width - 4; height: 7; radius: 13; opacity: 0.8; gradient: Gradient { GradientStop { position: 0; color: Theme.shade } GradientStop { position: 1; color: "transparent" } } } }
+            background: Rectangle { radius: 13; color: Theme.recess; Shade { radius: 13; depth: 7; opacity: 0.8 } }
             contentItem: Item {
                 Lens { x: tip.small ? 6 : 9; anchors.verticalCenter: parent.verticalCenter; size: tip.small ? 40 : 34; crossed: tip.lost }
                 Txt { visible: !tip.small && !tip.lost && S.share < 0.05; x: 50; width: 56; height: parent.height; text: Theme.t("indicator.visible"); size: 15; font.weight: Font.DemiBold; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11 }

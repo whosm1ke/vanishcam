@@ -23,7 +23,7 @@ T.Switch {
         height: 32
         radius: 8
         color: Theme.recess
-        Rectangle { x: 1; y: 0; width: parent.width - 2; height: 8; radius: 8; gradient: Gradient { GradientStop { position: 0; color: Theme.shade } GradientStop { position: 1; color: "transparent" } } opacity: 0.6 }
+        Shade { radius: 8; opacity: 0.6 }
         Rectangle { x: toggle.checked ? 8 : 38; y: 14; width: 14; height: 5; radius: 2.5; color: toggle.checked ? Theme.brass : Theme.slit }
         Rectangle {
             x: toggle.checked ? 31 : 3
