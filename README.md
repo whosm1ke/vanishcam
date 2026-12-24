@@ -215,7 +215,7 @@ Every effect or light of your own is a separate `.json` file. To share one, send
 
 This section was checked against the code.
 
-- **Video is processed on your computer.** Frames and the captured room stay in memory and are not written to disk.
+- **Video is processed on your computer.** Frames and the captured room stay in memory and are not written to disk. The only exception is the `--save` option for developers.
 - **The processed video goes to one place:** OBS Virtual Camera. What happens next is up to the call app you use.
 - **The network is used only to download models.** On the first start about 9 MB come from Google's servers. When you first turn on the light or household mode, up to 50 MB come from Hugging Face and up to 39 MB from GitHub. The accurate mask model is another 16 MB from Google. The checksum of every file is verified.
 - **Known faces** are saved in `faces.json` as sets of numbers, without photos. This is still biometric data. Add only people who agree, and remove them in the settings when it is no longer needed.
@@ -246,7 +246,15 @@ Install the tools into the same environment:
 .\.venv\Scripts\ruff.exe check .
 ```
 
-The tests need no camera, microphone or network. They cover the logic, the settings files and the translations.
+The tests need no camera, microphone or network. They cover the logic, the settings files, the translations and the window.
+
+To run the whole app without a webcam, hands or OBS, give it a video. The room must be empty for the first 8 seconds, so that the app can capture it. The numbers before the gestures are seconds after the start.
+
+```powershell
+.\.venv\Scripts\python.exe -m vanishcam --video me.mp4 --gestures "15:Victory 22:Victory" --no-obs --save call.mp4 --seconds 30
+```
+
+Without `--gestures` the app recognises the hands in the video. `--save` writes what the call would see to a file. It is the only case when the app writes video to the disk.
 
 | Folder | Contents |
 |---|---|
