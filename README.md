@@ -38,15 +38,15 @@ VanishCam sits between your webcam and the call. It captures your empty room onc
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/effect-ash.webp" width="200" alt=""><br><b>Ash</b></td>
-    <td align="center"><img src="docs/images/effect-fire.webp" width="200" alt=""><br><b>Flame</b></td>
-    <td align="center"><img src="docs/images/effect-beam.webp" width="200" alt=""><br><b>Teleport</b></td>
-    <td align="center"><img src="docs/images/effect-vortex.webp" width="200" alt=""><br><b>Vortex</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-ash.jpg"><img src="docs/images/effect-ash.webp" width="200" alt=""></picture><br><b>Ash</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-fire.jpg"><img src="docs/images/effect-fire.webp" width="200" alt=""></picture><br><b>Flame</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-beam.jpg"><img src="docs/images/effect-beam.webp" width="200" alt=""></picture><br><b>Teleport</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-vortex.jpg"><img src="docs/images/effect-vortex.webp" width="200" alt=""></picture><br><b>Vortex</b></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/effect-pixels.webp" width="200" alt=""><br><b>Pixels</b></td>
-    <td align="center"><img src="docs/images/effect-glitch.webp" width="200" alt=""><br><b>Glitch</b></td>
-    <td align="center"><img src="docs/images/effect-ice.webp" width="200" alt=""><br><b>Ice</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-pixels.jpg"><img src="docs/images/effect-pixels.webp" width="200" alt=""></picture><br><b>Pixels</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-glitch.jpg"><img src="docs/images/effect-glitch.webp" width="200" alt=""></picture><br><b>Glitch</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-ice.jpg"><img src="docs/images/effect-ice.webp" width="200" alt=""></picture><br><b>Ice</b></td>
     <td align="center"><img src="docs/images/effect-own.png" width="200" alt=""><br><b>Your own</b></td>
   </tr>
 </table>
@@ -83,19 +83,14 @@ A light follows your hand, lights up your face and throws shadows on the wall. T
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/band.jpg" width="410" alt="Five copies of the same person"><br><b>One-man band.</b> Record yourself playing or singing, and your copies keep playing in a loop, in time.</td>
-    <td align="center"><img src="docs/images/echo.jpg" width="410" alt="Coloured copies trail behind a moving person"><br><b>Motion echo.</b> Copies of you from a moment ago follow your movements.</td>
+    <td align="center" valign="top" width="50%"><img src="docs/images/band.jpg" width="410" alt="Five copies of the same person"><br><b>One-man band.</b> Record yourself playing or singing, and your copies keep playing in a loop, in time.</td>
+    <td align="center" valign="top" width="50%"><img src="docs/images/echo.jpg" width="410" alt="Coloured copies trail behind a moving person"><br><b>Motion echo.</b> Copies of you from a moment ago follow your movements.</td>
   </tr>
 </table>
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A(Your webcam) --> B(VanishCam)
-    B --> C(OBS Virtual Camera)
-    C --> D(Zoom, Meet,<br>Teams, Discord)
-```
+<p align="center"><b>Your webcam</b> &nbsp;→&nbsp; <b>VanishCam</b> &nbsp;→&nbsp; <b>OBS Virtual Camera</b> &nbsp;→&nbsp; <b>Zoom, Meet, Teams, Discord</b></p>
 
 Neural networks on your computer find your hands and your outline. The graphics card draws the effect. OBS itself stays closed: the app needs only its virtual camera.
 

@@ -38,15 +38,15 @@ VanishCam стоїть між вебкамерою та дзвінком. Про
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/effect-ash.webp" width="200" alt=""><br><b>Попіл</b></td>
-    <td align="center"><img src="docs/images/effect-fire.webp" width="200" alt=""><br><b>Полум'я</b></td>
-    <td align="center"><img src="docs/images/effect-beam.webp" width="200" alt=""><br><b>Телепорт</b></td>
-    <td align="center"><img src="docs/images/effect-vortex.webp" width="200" alt=""><br><b>Вир</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-ash.jpg"><img src="docs/images/effect-ash.webp" width="200" alt=""></picture><br><b>Попіл</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-fire.jpg"><img src="docs/images/effect-fire.webp" width="200" alt=""></picture><br><b>Полум'я</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-beam.jpg"><img src="docs/images/effect-beam.webp" width="200" alt=""></picture><br><b>Телепорт</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-vortex.jpg"><img src="docs/images/effect-vortex.webp" width="200" alt=""></picture><br><b>Вир</b></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/effect-pixels.webp" width="200" alt=""><br><b>Пікселі</b></td>
-    <td align="center"><img src="docs/images/effect-glitch.webp" width="200" alt=""><br><b>Глітч</b></td>
-    <td align="center"><img src="docs/images/effect-ice.webp" width="200" alt=""><br><b>Крига</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-pixels.jpg"><img src="docs/images/effect-pixels.webp" width="200" alt=""></picture><br><b>Пікселі</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-glitch.jpg"><img src="docs/images/effect-glitch.webp" width="200" alt=""></picture><br><b>Глітч</b></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/effect-ice.jpg"><img src="docs/images/effect-ice.webp" width="200" alt=""></picture><br><b>Крига</b></td>
     <td align="center"><img src="docs/images/effect-own.png" width="200" alt=""><br><b>Ваш власний</b></td>
   </tr>
 </table>
@@ -83,19 +83,14 @@ VanishCam стоїть між вебкамерою та дзвінком. Про
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/band.jpg" width="410" alt="П'ять копій тієї самої людини"><br><b>Людина-оркестр.</b> Запишіть, як ви граєте чи співаєте, і ваші копії гратимуть далі по колу, точно в такт.</td>
-    <td align="center"><img src="docs/images/echo.jpg" width="410" alt="За людиною тягнуться кольорові копії"><br><b>Відлуння руху.</b> За вами тягнуться ваші ж копії, але мить тому.</td>
+    <td align="center" valign="top" width="50%"><img src="docs/images/band.jpg" width="410" alt="П'ять копій тієї самої людини"><br><b>Людина-оркестр.</b> Запишіть, як ви граєте чи співаєте, і ваші копії гратимуть далі по колу, точно в такт.</td>
+    <td align="center" valign="top" width="50%"><img src="docs/images/echo.jpg" width="410" alt="За людиною тягнуться кольорові копії"><br><b>Відлуння руху.</b> За вами тягнуться ваші ж копії, але мить тому.</td>
   </tr>
 </table>
 
 ## Як це працює
 
-```mermaid
-flowchart LR
-    A(Ваша вебкамера) --> B(VanishCam)
-    B --> C(OBS Virtual Camera)
-    C --> D(Zoom, Meet,<br>Teams, Discord)
-```
+<p align="center"><b>Ваша вебкамера</b> &nbsp;→&nbsp; <b>VanishCam</b> &nbsp;→&nbsp; <b>OBS Virtual Camera</b> &nbsp;→&nbsp; <b>Zoom, Meet, Teams, Discord</b></p>
 
 Нейромережі на вашому комп'ютері знаходять руки й силует, а відеокарта малює ефект. Сам OBS відкривати не треба: програмі потрібна лише його віртуальна камера.
 
