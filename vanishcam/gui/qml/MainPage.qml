@@ -78,7 +78,7 @@ Item {
         spacing: 2
         property int size: 20
         Txt { width: parent.width; text: S.effectName; size: parent.size; font.weight: Font.DemiBold; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }
-        Txt { visible: !S.random; text: S.effectSeconds.toFixed(1).replace(".", S.lang === "en" ? "." : ",") + " " + Theme.t("common.seconds"); color: Theme.ink2 }
+        Txt { visible: !S.random; text: S.effectSeconds.toFixed(1).replace(".", S.language === "en" ? "." : ",") + " " + Theme.t("common.seconds"); color: Theme.ink2 }
     }
 
     Loader { anchors.fill: parent; focus: true; sourceComponent: page.form === "full" ? full : page.form === "low" ? low : compact }

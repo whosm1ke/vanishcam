@@ -98,7 +98,7 @@ The picture of the room is kept only in memory, so the app asks you to step out 
 
 The close button hides the window in the system tray, near the clock. To quit, use **Quit** in the tray menu.
 
-**Language.** The app starts in English. To switch to Ukrainian, open **Settings → Look and startup → Language**, or right-click the tray icon and choose **Language / Мова**. The change applies at once.
+**Language.** The app starts in English. To switch to Ukrainian, open **Settings → Language and look → Language**, or right-click the tray icon and choose **Language / Мова**. The change applies at once.
 
 ## Choosing the camera in a call
 
@@ -199,7 +199,7 @@ Every effect or light of your own is a separate `.json` file. To share one, send
 - **The animation stutters.** Lower **Particle multiplier**, **Light accuracy** or the resolution.
 - **A stranger is visible at the edges.** Raise **Margin around others** and **Time margin**. Capture the room again when nobody is in it.
 - **"DLL load failed".** Install [Microsoft Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe).
-- **Something else.** Open the log: **Settings → Look and startup → Log**.
+- **Something else.** Open the log: **Settings → Language and look → Log**.
 
 ## Known limitations
 
@@ -228,7 +228,7 @@ This section was checked against the code.
 
 To update, get the new code and repeat the `pip install` command from step 4.
 
-To remove the app, turn off **Settings → Look and startup → Start with Windows**, quit the app and delete its folder, `%APPDATA%\VanishCam` and `%LOCALAPPDATA%\VanishCam`.
+To remove the app, turn off **Settings → Language and look → Start with Windows**, quit the app and delete its folder, `%APPDATA%\VanishCam` and `%LOCALAPPDATA%\VanishCam`.
 
 ## Development
 

@@ -31,7 +31,7 @@ Item {
             height: 28
             readonly property int digits: row.option.step >= 1 ? 0 : row.option.step >= 0.1 ? 1 : row.option.step >= 0.01 ? 2 : 3
             Slide { width: parent.width - 62; from: row.option.low; to: row.option.high; stepSize: row.option.step; value: row.value; name: Theme.t(row.label); onPicked: value => cfg.set(row.option.key, value) }
-            Txt { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Number(row.value).toFixed(parent.digits).replace(".", S.lang === "en" ? "." : ",") }
+            Txt { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Number(row.value).toFixed(parent.digits).replace(".", S.language === "en" ? "." : ",") }
         }
     }
     Component { id: toggle; Toggle { on: row.value; name: Theme.t(row.label); onPicked: on => cfg.set(row.option.key, on) } }

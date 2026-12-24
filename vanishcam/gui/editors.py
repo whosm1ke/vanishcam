@@ -734,8 +734,9 @@ class Settings(Editor):
 
     @Slot(str, result="QVariantList")
     def section(self, key: str) -> list[dict[str, Any]]:
+        """Pages with a layout of their own are not in the schema: a page that is just closing may ask for one."""
         return [{"id": group, "title": f"group.{key}.{group}", "options": [option_dict(option) for option in options]}
-                for group, options in SECTIONS[key].items()]
+                for group, options in SECTIONS.get(key, {}).items()]
 
     @Slot(str, "QVariant")
     def set(self, key: str, value: Any) -> None:

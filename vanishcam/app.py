@@ -345,7 +345,7 @@ class App(QObject):
 
     def _put_prefs(self) -> None:
         language = self.prefs["language"]
-        self.state.put(theme=self.prefs["theme"], lang=language, indicator=self.prefs["indicator"], close=self.prefs["close"],
+        self.state.put(theme=self.prefs["theme"], language=language, indicator=self.prefs["indicator"], close=self.prefs["close"],
                        motion=self.prefs["motion"], autostart=autostart(), indicatorSmall=self.prefs["indicator_small"],
                        reduced=self.prefs["motion"] == "less" or not system.animations_enabled())
 

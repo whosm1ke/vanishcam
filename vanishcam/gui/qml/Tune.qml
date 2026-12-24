@@ -7,7 +7,7 @@ Item {
     property real value: 0
     signal picked(real value)
     readonly property int digits: slider.step >= 1 ? 0 : slider.step >= 0.1 ? 1 : slider.step >= 0.01 ? 2 : 3
-    readonly property string shown: value.toFixed(digits).replace(".", S.lang === "en" ? "." : ",")
+    readonly property string shown: value.toFixed(digits).replace(".", S.language === "en" ? "." : ",")
     implicitHeight: Math.max(38, label.implicitHeight + 8)
     Txt { id: label; width: parent.width * 0.4; anchors.verticalCenter: parent.verticalCenter; text: Theme.t(tune.slider.label); wrapMode: Text.Wrap }
     Slide {

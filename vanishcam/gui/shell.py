@@ -11,6 +11,7 @@ from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer, QUrl, Slot
 from PySide6.QtGui import QAction, QActionGroup, QFontDatabase, QGuiApplication, QImage
 from PySide6.QtQml import QQmlApplicationEngine, QQmlPropertyMap, qmlRegisterType
 from PySide6.QtQuick import QQuickImageProvider, QQuickWindow
+from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QMenu, QStyleFactory, QSystemTrayIcon
 
 from ..base import APP_NAME, UserError, log
@@ -115,6 +116,7 @@ class Shell(QObject):
             qt.setStyle("windows11")             # the tray menu looks like the system ones
         for font in FONTS.glob("*.ttf"):
             QFontDatabase.addApplicationFont(str(font))
+        QQuickStyle.setStyle("Basic")            # the colour dialog cannot restyle the native controls
         QQuickWindow.setTextRenderType(QQuickWindow.TextRenderType.NativeTextRendering)
         qt.styleHints().colorSchemeChanged.connect(lambda _scheme: self.restyle())
         self._system_dark = qt.styleHints().colorScheme() == Qt.ColorScheme.Dark

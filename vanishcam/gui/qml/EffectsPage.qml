@@ -41,7 +41,7 @@ Item {
                     visible: S.previewProblem === ""
                     Key { x: 6; anchors.verticalCenter: parent.verticalCenter; implicitWidth: 40; implicitHeight: 34; sign: S.fxHeld ? "play" : "stop"; hint: S.fxHeld ? Theme.t("effects.play_in_a_loop") : Theme.t("effects.pause"); onClicked: S.fxHeld ? fx.play() : fx.hold(S.fxShare) }
                     Slide { x: 58; width: parent.width - 58 - (parent.width > 320 ? 110 : 14); anchors.verticalCenter: parent.verticalCenter; from: 0; to: 1; stepSize: 0.02; value: S.fxShare; name: Theme.t("effects.effect_progress"); onPicked: value => fx.hold(value) }
-                    Txt { visible: parent.width > 320; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } size: 13; text: S.fx.seconds === undefined ? "" : ((S.fxShare * S.fx.seconds).toFixed(1) + " " + Theme.t("effects.of") + " " + S.fx.seconds.toFixed(1) + " " + Theme.t("common.seconds")).replace(/\./g, S.lang === "en" ? "." : ",") }
+                    Txt { visible: parent.width > 320; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } size: 13; text: S.fx.seconds === undefined ? "" : ((S.fxShare * S.fx.seconds).toFixed(1) + " " + Theme.t("effects.of") + " " + S.fx.seconds.toFixed(1) + " " + Theme.t("common.seconds")).replace(/\./g, S.language === "en" ? "." : ",") }
                 }
             }
             Txt { visible: !page.low; width: parent.width; size: 13; color: Theme.ink2; elide: Text.ElideRight; text: Theme.t("effects.only_you_see_this_test") }

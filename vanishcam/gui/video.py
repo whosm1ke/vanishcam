@@ -46,7 +46,6 @@ class VideoView(QQuickItem):
         self._shown: tuple = ()
         self._image: QImage | None = None
         self._pixels: np.ndarray | None = None
-        self._texture = self._node = None
         self._live = False
         VideoView._all.add(self)
 
@@ -156,9 +155,9 @@ class VideoView(QQuickItem):
                 node.setRect(QRectF())           # no frame: keep the node but draw nothing
             return node
         if node is None:
-            node = self._node = QSGSimpleTextureNode()
-        texture = self.window().createTextureFromImage(self._image, QQuickWindow.CreateTextureOption.TextureHasAlphaChannel)
-        node.setTexture(texture)
+            node = QSGSimpleTextureNode()
+            node.setOwnsTexture(True)            # deletes the previous frame, otherwise 40 MB leak every second
+        node.setTexture(self.window().createTextureFromImage(
+            self._image, QQuickWindow.CreateTextureOption.TextureHasAlphaChannel))
         node.setRect(QRectF(0, 0, self.width(), self.height()))
-        self._texture = texture                  # keep it while it is being drawn
         return node

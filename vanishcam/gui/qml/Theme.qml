@@ -47,7 +47,7 @@ QtObject {
     function t(key, values) {
         if (!key) return ""
         const given = values || {}
-        for (const lang of [S.lang, "en"]) {
+        for (const lang of [S.language, "en"]) {
             let text = texts[lang][key]
             if (text && typeof text === "object") text = text[form(lang, given.n || 0)] || text.other
             if (text) return text.replace(/\{(\w+)\}/g, (all, name) => given[name] === undefined ? all : given[name])
