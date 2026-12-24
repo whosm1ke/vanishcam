@@ -92,7 +92,7 @@ class FileCapture:
 
 
 class FakeOutput:
-    """Behaves like pyvirtualcam.Camera."""
+    """Behaves like obs.ObsCamera."""
 
     device = "simulated"
 

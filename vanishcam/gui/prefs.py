@@ -6,12 +6,12 @@ Kept apart from the video options, so presets do not change it.
 from __future__ import annotations
 
 import json
-import sys
+import subprocess
 import winreg
 from pathlib import Path
 from typing import Any
 
-from ..base import APP_NAME, UI_FILE, log, write_json
+from ..base import APP_NAME, PACKED, UI_FILE, command, log, write_json
 
 _RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -66,10 +66,19 @@ def set_autostart(on: bool) -> None:
     """A value in the Run key of the current user: no administrator rights needed."""
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, _RUN_KEY) as key:
         if on:
-            python = Path(sys.executable).with_name("pythonw.exe")
-            winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, f'"{python}" -m vanishcam --tray')
+            winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, subprocess.list2cmdline(command("--tray")))
         else:
             try:
                 winreg.DeleteValue(key, APP_NAME)
             except FileNotFoundError:
                 pass
+
+
+def renew_autostart() -> None:
+    """The installed app takes over a startup entry left by a copy that ran from the code or from another folder."""
+    if not PACKED or not autostart():
+        return
+    try:
+        set_autostart(True)
+    except OSError as error:
+        log.warning("Startup entry not renewed: %s", error)

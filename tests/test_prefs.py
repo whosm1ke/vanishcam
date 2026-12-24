@@ -1,7 +1,13 @@
 import json
+import sys
+import winreg
 
+import pytest
+
+from vanishcam import base
 from vanishcam.base import CACHE_DIR, DATA_DIR, write_json
-from vanishcam.gui.prefs import Prefs
+from vanishcam.gui import prefs as prefs_module
+from vanishcam.gui.prefs import Prefs, autostart, renew_autostart, set_autostart
 
 
 def test_first_run_is_in_english(tmp_path):
@@ -35,3 +41,40 @@ def test_file_is_written_whole_and_without_leftovers(tmp_path):
 def test_tests_do_not_touch_the_real_folders():
     assert "vanishcam-tests-" in str(DATA_DIR)
     assert "vanishcam-tests-" in str(CACHE_DIR)
+
+
+@pytest.fixture
+def run_key(monkeypatch):
+    path = r"Software\VanishCamTests"
+    monkeypatch.setattr(prefs_module, "_RUN_KEY", path)
+    yield path
+    winreg.DeleteKey(winreg.HKEY_CURRENT_USER, path)
+
+
+def entry(path):
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
+        return winreg.QueryValueEx(key, "VanishCam")[0]
+
+
+def test_starting_with_windows_is_switched_on_and_off(run_key):
+    set_autostart(True)
+    assert autostart()
+    assert entry(run_key).endswith("-m vanishcam --tray")
+    set_autostart(False)
+    assert not autostart()
+
+
+def test_installed_app_takes_over_the_startup_entry(run_key, monkeypatch):
+    set_autostart(True)
+    monkeypatch.setattr(base, "PACKED", True)
+    monkeypatch.setattr(prefs_module, "PACKED", True)
+    monkeypatch.setattr(sys, "executable", r"C:\My apps\VanishCam\VanishCam.exe")
+    renew_autostart()
+    assert entry(run_key) == r'"C:\My apps\VanishCam\VanishCam.exe" --tray'
+
+
+def test_installed_app_does_not_switch_startup_on_by_itself(run_key, monkeypatch):
+    set_autostart(False)
+    monkeypatch.setattr(prefs_module, "PACKED", True)
+    renew_autostart()
+    assert not autostart()

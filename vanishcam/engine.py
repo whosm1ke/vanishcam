@@ -5,20 +5,18 @@ from __future__ import annotations
 import queue
 import threading
 import time
-import winreg
 from collections.abc import Callable
 from typing import Any
 
 import cv2
 import numpy as np
-import pyvirtualcam
 
-from . import simulation
+from . import obs, simulation
 from .base import UserError, log
 from .common import BLANK, MASK_H, MASK_W, Frame, Latest
 from .effects import ASH, Effect
 from .gestures import Hand
-from .i18n import Text
+from .i18n import Text, why
 from .light import LightRig
 from .looper import EchoTrail, LoopStation
 from .options import away_caption, opt
@@ -29,25 +27,18 @@ from .video import Background, CameraThread, Matte, MattingThread
 MATTE_TIMEOUT = 1.0              # s; longer than this without a fresh mask counts as a failure
 
 
-def obs_camera_installed() -> bool:
-    try:
-        winreg.CloseKey(winreg.OpenKey(
-            winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Classes\CLSID\{A3FCE0F5-3493-419F-958A-ABA1250EC20B}"))
-        return True
-    except OSError:
-        return False
-
-
-def open_virtual_camera() -> pyvirtualcam.Camera | simulation.FakeOutput:
+def open_virtual_camera() -> obs.ObsCamera | simulation.FakeOutput:
     if simulation.active.no_obs:
         return simulation.FakeOutput((WIDTH, HEIGHT), FPS, simulation.active.save)
     try:
-        return pyvirtualcam.Camera(WIDTH, HEIGHT, FPS, fmt=pyvirtualcam.PixelFormat.BGR, backend="obs")
-    except Exception as error:
-        log.warning("Virtual camera: %s", error)
-        if "not found" in str(error).lower() or not obs_camera_installed():
-            raise UserError(Text("error.obs_missing"), "none") from error
-        raise UserError(Text("error.obs_busy", reason=error), "busy") from error
+        return obs.ObsCamera(WIDTH, HEIGHT, FPS)
+    except obs.CameraMissing as error:
+        raise UserError(Text("error.obs_missing"), "none") from error
+    except obs.CameraBusy as error:
+        raise UserError(Text("error.obs_busy"), "busy") from error
+    except (OSError, ValueError) as error:       # Windows gave no memory for the frames
+        log.warning("Virtual camera: %r", error)
+        raise UserError(Text("error.obs_failed", reason=why(error)), "busy") from error
 
 
 class Engine(threading.Thread):

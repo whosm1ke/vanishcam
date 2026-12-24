@@ -25,6 +25,19 @@ def grow(mask: np.ndarray, radius: float, feather: float) -> np.ndarray:
     return np.clip(1.0 - (distance - radius) / max(feather, 0.5), 0.0, 1.0)
 
 
+def follow_edges(picture: np.ndarray, mask: np.ndarray, radius: int, softness: float) -> np.ndarray:
+    """The guided filter: moves the edge of a mask to the nearest edge in the grey picture, 0..1.
+
+    Written out because OpenCV has it only in its extended build, which is a quarter larger.
+    """
+    def mean(values: np.ndarray) -> np.ndarray:
+        return cv2.blur(values, (2 * radius + 1, 2 * radius + 1), borderType=cv2.BORDER_REFLECT)
+
+    picture_mean, mask_mean = mean(picture), mean(mask)
+    slope = (mean(picture * mask) - picture_mean * mask_mean) / (mean(picture * picture) - picture_mean ** 2 + softness)
+    return mean(slope) * picture + mean(mask_mean - slope * picture_mean)
+
+
 @dataclass(frozen=True)
 class Split:
     own: np.ndarray              # float32: the owner (or everybody who is allowed)
@@ -177,7 +190,7 @@ class Guard:
         own_edge = self._own
         if intruder.any() and self._present:         # the owner's edge next to a stranger is refined by the frame itself
             gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
-            own_edge = cv2.ximgproc.guidedFilter(gray, cv2.GaussianBlur(self._own, (0, 0), 0.8), 4, 4e-4)
+            own_edge = follow_edges(gray, cv2.GaussianBlur(self._own, (0, 0), 0.8), 4, 4e-4)
         keep = np.clip((own_edge - 0.15) * 1.7, 0.0, 1.0)    # the stranger's margin does not go over the owner
         hide = hide * (1.0 - keep)
         hold, fade = opt["guard.hold"], opt["guard.fade"]

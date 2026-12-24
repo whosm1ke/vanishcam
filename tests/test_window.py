@@ -11,7 +11,10 @@ from PySide6.QtGui import QAccessible
 from PySide6.QtTest import QTest
 
 from vanishcam import app as app_module
+from vanishcam.base import UserError
+from vanishcam.gui import shell as shell_module
 from vanishcam.gui import video
+from vanishcam.gui.shell import QML_DIR, check_files
 from vanishcam.i18n import t
 
 PAGES = ["main", "effects", "settings", *(f"settings:{name}" for name in (
@@ -183,3 +186,13 @@ def test_live_video_does_not_leak(window, monkeypatch):
     show(120)
     assert frames[0] >= 130, "the picture is not on the page"
     assert private_memory() - before < 60e6
+
+
+def test_self_check_opens_every_file_of_the_window(monkeypatch, tmp_path):
+    assert check_files() >= 50
+    for file in QML_DIR.iterdir():
+        (tmp_path / file.name).write_bytes(file.read_bytes())
+    (tmp_path / "Head.qml").write_text("import QtQuick\nimport NoSuchModule\nItem {}", encoding="utf-8")
+    monkeypatch.setattr(shell_module, "QML_DIR", tmp_path)
+    with pytest.raises(UserError, match="NoSuchModule"):
+        check_files()

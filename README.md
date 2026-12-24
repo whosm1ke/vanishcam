@@ -9,7 +9,7 @@
 A vanishing effect for your webcam in Zoom, Google Meet, Microsoft Teams and Discord.
 
 [![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-22392E?style=flat-square)](#requirements)
-[![Python 3.13](https://img.shields.io/badge/Python-3.13-22392E?style=flat-square)](#requirements)
+[![Download](https://img.shields.io/badge/Download-for_Windows-22392E?style=flat-square)](https://github.com/whosm1ke/vanishcam/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-8A5E0C?style=flat-square)](LICENSE)
 
 **English** · [Українська](README.uk.md)
@@ -96,37 +96,37 @@ Neural networks on your computer find your hands and your outline. The graphics 
 
 ## Quick start
 
-In PowerShell:
-
-```powershell
-winget install Python.Python.3.13
-```
-
-```powershell
-winget install OBSProject.OBSStudio
-```
-
-1. Open OBS once, click **Start Virtual Camera**, then stop it and close OBS. Windows now knows the virtual camera.
-2. Download the code: **Code → Download ZIP** at the top of this page. Unpack it and open a **new** PowerShell window in that folder.
-3. Install the app into its own environment:
-
-   ```powershell
-   py -3.13 -m venv .venv
-   ```
-
-   ```powershell
-   .\.venv\Scripts\python.exe -m pip install -c constraints.txt .
-   ```
-
-4. Start it:
-
-   ```powershell
-   .\.venv\Scripts\vanishcam.exe
-   ```
+1. Install [OBS Studio](https://obsproject.com). Open it once, click **Start Virtual Camera**, then stop it and close OBS. VanishCam needs only this virtual camera.
+2. Download the installer, `VanishCam-…-setup.exe`, from the [latest release](https://github.com/whosm1ke/vanishcam/releases/latest) and run it. Administrator rights are not needed.
+3. Open **VanishCam** from the Start menu.
 
 The app takes you through three steps: choose the camera, check the virtual one, step out of frame while it captures the room. Then come back and show ✌.
 
+> [!NOTE]
+> The installer has no paid digital signature yet, so Windows may show "Windows protected your PC". Click **More info → Run anyway**. The installer is built from this code by [GitHub Actions](.github/workflows/release.yml), and its SHA-256 is next to it on the release page.
+
+<details>
+<summary><b>Run it from the code instead</b></summary>
+
+<br>
+
+You need Python 3.13. Download the code (**Code → Download ZIP** at the top of this page), unpack it and open PowerShell in that folder:
+
+```powershell
+py -3.13 -m venv .venv
+```
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -c constraints.txt .
+```
+
+```powershell
+.\.venv\Scripts\vanishcam.exe
+```
+
 To check the setup without turning the webcam on, run `.\.venv\Scripts\python.exe -m vanishcam --check`.
+
+</details>
 
 ### Choose the camera in the call
 
@@ -147,9 +147,9 @@ If the camera is not in the list of Google Meet, restart the browser completely.
 ### Requirements
 
 - Windows 10 or 11, 64-bit
-- Python 3.13, 64-bit. Python 3.12 is allowed too, but the app was tested only on 3.13.
 - [OBS Studio](https://obsproject.com), for its virtual camera
 - A graphics card with OpenGL 3.3, an integrated one will do. DirectX 12 is needed for the detailed relief in the light and household modes. Without it the relief is simplified.
+- About 310 MB on the disk, and up to 115 MB more for the models
 - Internet access for the first start, to download the models
 
 ## Gestures and hotkeys
@@ -269,9 +269,9 @@ Settings are saved automatically, and most of them apply at once. Resolution, fr
 
 Every effect or light of your own is a separate `.json` file. To share one, send the file. To add one, put it into the `effects` or `lights` folder and restart the app.
 
-**To update,** get the new code and repeat the `pip install` command.
+**To update,** quit the app and run the new installer. Your settings stay.
 
-**To remove the app,** turn off **Settings → Language and look → Start with Windows**, quit the app and delete its folder, `%APPDATA%\VanishCam` and `%LOCALAPPDATA%\VanishCam`.
+**To remove the app,** use **Windows Settings → Apps → Installed apps**. It asks whether to delete your settings, gestures and known faces too.
 
 </details>
 
@@ -291,7 +291,7 @@ Every effect or light of your own is a separate `.json` file. To share one, send
 
 ### Known limitations
 
-- The app runs on Windows only and sends video only to OBS Virtual Camera. There is no ready-made installer: it runs from Python.
+- The app runs on Windows only and sends video only to OBS Virtual Camera.
 - The camera must stand still. Big changes of light leave traces of the outline until you capture the room again.
 - In the household mode, traces can show at the border between you and a person right behind you. Do not rely on this mode where a mistake would have serious consequences: turn the camera off.
 - Some lights and effects flash. Flashes of the lamps are limited to three a second, but take care if anyone on the call is sensitive to flashing light.
@@ -332,6 +332,8 @@ Without `--gestures` the app recognises the hands in the video. `--save` writes 
 | `vanishcam/locales` | all texts of the interface: `en.json` and `uk.json` |
 | `tests` | tests |
 
+To build the app and its installer, see the commands at the top of [packaging/build.py](packaging/build.py). A tag like `v1.0.1` builds and publishes a release by itself.
+
 Texts for people are only in `locales`. A test checks that both files have the same keys and variables. A text that is missing in the chosen language is shown in English.
 
 </details>
@@ -340,4 +342,4 @@ Texts for people are only in `locales`. A test checks that both files have the s
 
 The code is under the [MIT licence](LICENSE): use, change and share it, also commercially, as long as you keep the copyright notice.
 
-The libraries, the models and the font have their own licences. One of the libraries, `pyvirtualcam`, is under the GPL, which matters if you distribute the app together with its libraries. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). What is new: [CHANGELOG.md](CHANGELOG.md).
+The libraries, the models and the font have their own licences: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). The installed app carries them in its `licences` folder. What is new: [CHANGELOG.md](CHANGELOG.md).

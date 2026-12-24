@@ -1,0 +1,8 @@
+VanishCam uses Qt 6 and Qt for Python (PySide6, shiboken6), copyright The Qt Company Ltd. and other contributors,
+under the GNU Lesser General Public License, version 3. Its text is in "GNU LGPL 3.txt", and the text of the GPL
+that it refers to is in "GNU GPL 3.txt".
+
+Qt is not changed. Its libraries are separate files in the folder "_internal/PySide6", so you can replace them with
+your own build of the same version.
+
+Source code: https://download.qt.io/official_releases/qt/ and https://code.qt.io/cgit/pyside/pyside-setup.git

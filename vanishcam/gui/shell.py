@@ -10,7 +10,7 @@ import numpy as np
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer, QUrl, Slot
 from PySide6.QtGui import QAction, QActionGroup, QFontDatabase, QGuiApplication, QImage
-from PySide6.QtQml import QQmlApplicationEngine, QQmlPropertyMap, qmlRegisterType
+from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent, QQmlPropertyMap, qmlRegisterType
 from PySide6.QtQuick import QQuickImageProvider, QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QMenu, QStyleFactory, QSystemTrayIcon
@@ -36,10 +36,18 @@ FULL, COMPACT, LOW = QSize(1184, 644), QSize(460, 660), QSize(898, 342)
 
 
 def check_files() -> int:
-    """For the self-check: whether all files are in place."""
+    """For the self-check: whether all files are in place and Qt has everything they ask for."""
     files = [*QML_DIR.glob("*.qml")]
     if not (QML_DIR / "Main.qml").is_file() or len(list(FONTS.glob("*.ttf"))) < 3:
         raise UserError(Text("check.files_missing", folder=HERE))
+    needed = QGuiApplication.instance() or QGuiApplication([])
+    qmlRegisterType(video.VideoView, "VanishCam", 1, 0, "VideoView")
+    engine = QQmlApplicationEngine()
+    for file in files:
+        component = QQmlComponent(engine, QUrl.fromLocalFile(str(file)))
+        if component.isError():
+            raise UserError(Text("check.file_broken", reason=component.errorString().strip()))
+    del engine, needed
     return len(files)
 
 

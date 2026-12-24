@@ -6,6 +6,7 @@ import ctypes
 import json
 import logging
 import os
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from typing import Any
 from .i18n import Text
 
 APP_NAME = "VanishCam"
+PACKED = bool(getattr(sys, "frozen", False))    # True in the installed app, which carries Python inside
 
 
 def _folder(variable: str) -> Path:
@@ -35,6 +37,13 @@ PROFILE_FILE = DATA_DIR / "profile.json"
 FACES_FILE = DATA_DIR / "faces.json"
 UI_FILE = DATA_DIR / "ui.json"
 log = logging.getLogger(APP_NAME)
+
+
+def command(*arguments: str) -> list[str]:
+    """What starts this app: VanishCam.exe when it is installed, Python without a console when it runs from the code."""
+    if PACKED:
+        return [sys.executable, *arguments]
+    return [str(Path(sys.executable).with_name("pythonw.exe")), "-m", "vanishcam", *arguments]
 
 
 def system_message(text: str, error: bool = True) -> None:

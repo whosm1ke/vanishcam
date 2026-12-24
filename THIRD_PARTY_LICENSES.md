@@ -2,16 +2,15 @@
 
 The code of VanishCam itself is under the [MIT licence](LICENSE). This page lists what it uses, under which licences, and what they limit. Checked on 24 December 2026 against the installed packages and the pages of the projects. This is a summary, not legal advice.
 
-The repository contains only one third-party component: the Geologica font. Libraries are installed by pip, models are downloaded by the app, OBS Studio and VB-CABLE are installed by you.
+The repository contains only one third-party component: the Geologica font. The installer also contains Python and the libraries below, each with its licence in the `licences` folder of the app. Models are downloaded by the app, OBS Studio and VB-CABLE are installed by you.
 
 ## Libraries
 
 | Component | Version | Licence |
 |---|---|---|
-| [pyvirtualcam](https://github.com/letmaik/pyvirtualcam) | 0.15.0 | GPL v2. The project does not say "only" or "or later" |
 | [PySide6-Essentials, shiboken6](https://pypi.org/project/PySide6-Essentials/6.12.1/) | 6.12.1 | LGPL-3.0, GPL-2.0, GPL-3.0 or commercial |
 | [mediapipe](https://github.com/google/mediapipe) | 0.10.33 | Apache-2.0 |
-| [opencv-contrib-python](https://github.com/opencv/opencv-python) | 5.1.0.95 | Apache-2.0, packaging scripts MIT. Includes FFmpeg under LGPL-2.1 |
+| [opencv-contrib-python, opencv-python](https://github.com/opencv/opencv-python) | 5.1.0.95 | Apache-2.0, packaging scripts MIT. The pip package includes FFmpeg under LGPL-2.1, the installer does not |
 | [onnxruntime-directml](https://pypi.org/project/onnxruntime-directml/1.24.4/) | 1.24.4 | MIT. Includes `DirectML.dll` under [Microsoft's own terms](https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4/License) |
 | [numpy](https://github.com/numpy/numpy) | 2.5.5 | BSD-3-Clause and other permissive licences |
 | [moderngl](https://github.com/moderngl/moderngl), [glcontext](https://github.com/moderngl/glcontext) | 5.13.0, 3.3.0 | MIT |
@@ -49,6 +48,9 @@ The app icon and all other icons are drawn in `vanishcam/gui/icons.py`. The pers
 
 ## What this means
 
-- **Publishing the source code** does not include any of these libraries. Still, the Free Software Foundation considers a program that uses a GPL library to be one combined work with it, so the running app as a whole falls under the GPL.
-- **pyvirtualcam and Apache-2.0.** The Foundation considers Apache-2.0 compatible with GPL v3 but not with GPL v2. Because pyvirtualcam does not say whether a later version is allowed, its use together with mediapipe and OpenCV is a grey area. Only its author can clear that up.
-- **A ready-made .exe or installer** would contain the libraries themselves. Then the obligations of the GPL, the LGPL (Qt, FFmpeg) and the terms of `DirectML.dll` apply. Check them again before you build one.
+- **No library puts the app under the GPL.** NumPy contains parts of the GCC runtime, which is under GPL v3 with an exception that allows any use. The app sends its picture to OBS Virtual Camera with its own code, `vanishcam/obs.py`. OBS Studio is a separate program that you install yourself.
+- **Qt is under the LGPL v3.** The installed app keeps Qt unchanged in separate files, so you can replace them, and carries the texts of the licences and the addresses of the source code.
+- **`DirectML.dll`** may be distributed as a part of apps for Windows. Its terms are in the `licences` folder.
+- **If you distribute your own build,** keep the `licences` folder in it.
+
+The installer is made with [PyInstaller](https://pyinstaller.org), whose licence allows any use of the programs it makes, and with [Inno Setup](https://jrsoftware.org/isinfo.php).

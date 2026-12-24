@@ -29,7 +29,19 @@ from PySide6.QtWidgets import QApplication
 
 from . import simulation
 from .audio import AudioHub
-from .base import APP_NAME, DATA_DIR, EFFECTS_DIR, LIGHTS_DIR, LOG_FILE, MODELS_DIR, PROFILE_FILE, UserError, log, system_message
+from .base import (
+    APP_NAME,
+    DATA_DIR,
+    EFFECTS_DIR,
+    LIGHTS_DIR,
+    LOG_FILE,
+    MODELS_DIR,
+    PROFILE_FILE,
+    UserError,
+    command,
+    log,
+    system_message,
+)
 from .common import BLANK, MASK_H, MASK_W, Frame, Latest
 from .depth import DepthService
 from .effects import Effect, EffectLibrary
@@ -38,7 +50,7 @@ from .faces import FaceThread, KnownFaces
 from .gestures import ACTIONS, Combo, GestureThread, Hand, Profile
 from .gui import system
 from .gui.editors import Editors
-from .gui.prefs import CHOICES, Prefs, autostart, set_autostart
+from .gui.prefs import CHOICES, Prefs, autostart, renew_autostart, set_autostart
 from .gui.shell import Shell, State, check_files
 from .i18n import Text, t, why
 from .library import RANDOM
@@ -923,7 +935,8 @@ def setup_logging() -> None:
     handlers: list[logging.Handler] = []
     if sys.stderr is not None:                   # pythonw.exe has no console
         for stream in (sys.stdout, sys.stderr):
-            stream.reconfigure(encoding="utf-8", errors="replace")
+            if hasattr(stream, "reconfigure"):   # not when the answer is collected for a message box
+                stream.reconfigure(encoding="utf-8", errors="replace")
         handlers.append(logging.StreamHandler())
     try:
         LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -951,6 +964,8 @@ def main(problem: Text | None = None, tray: bool = False, check: bool = False, s
     restart = False
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_NAME)   # our own icon on the taskbar
+        if not simulated:
+            renew_autostart()
         qt = QApplication(sys.argv[:1])
         app = App(qt, tray)
         if simulation.active.seconds:
@@ -963,4 +978,6 @@ def main(problem: Text | None = None, tray: bool = False, check: bool = False, s
     finally:
         kernel32.CloseHandle(mutex)
         if restart:
-            subprocess.Popen([sys.executable, "-m", __package__])
+            again = sys.argv[1:] if simulated else []        # a test on a video must not turn the webcam on
+            # Without the variable the new copy of a packed app would think that it is a part of this one.
+            subprocess.Popen([sys.executable, *command(*again)[1:]], env=os.environ | {"PYINSTALLER_RESET_ENVIRONMENT": "1"})

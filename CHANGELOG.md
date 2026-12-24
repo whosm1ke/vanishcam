@@ -2,6 +2,10 @@
 
 ## 1.0.1 (not released yet)
 
+New:
+
+- VanishCam is now an ordinary Windows app with an installer, a Start menu icon and an uninstaller. Python is not needed.
+
 Fixed:
 
 - The window leaked about 40 MB of memory every second while it showed video.
@@ -20,6 +24,8 @@ Changed:
 - An own colour picker that speaks the language of the app.
 - Restarting the app while you are hidden asks first, because the call will see normal video.
 - Errors say what to do in plain words.
+- The app talks to OBS Virtual Camera with its own code and no longer needs a library under the GPL.
+- The self-check opens every part of the window.
 - A mode without a webcam for testing: `--video`, `--gestures`, `--no-obs`, `--save`, `--seconds`.
 
 ## 1.0.0

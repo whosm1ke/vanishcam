@@ -1,11 +1,12 @@
 import wave
 
+import cv2
 import numpy as np
 import pytest
 
 from vanishcam.common import Latest, smoothstep
 from vanishcam.effects import SOUNDS
-from vanishcam.guard import grow
+from vanishcam.guard import follow_edges, grow
 from vanishcam.settings import HEIGHT, WIDTH
 from vanishcam.sound import SOUND_TAIL, read_wav, synthesize_sound
 from vanishcam.video import Background, fit_frame
@@ -69,3 +70,13 @@ def test_latest_gives_only_new_values():
     cell.put("b")
     assert cell.wait_newer(0, 0.01) == (2, "b")
     assert cell.wait_newer(2, 0.01) == (2, None)
+
+
+@pytest.mark.skipif(not hasattr(cv2, "ximgproc"), reason="needs the extended build of OpenCV to compare with")
+@pytest.mark.parametrize(("radius", "softness"), [(5, 1e-3), (4, 4e-4)])
+def test_edges_are_followed_exactly_as_opencv_does_it(radius, softness):
+    picture = cv2.GaussianBlur(np.random.default_rng(3).random((144, 256), np.float32), (0, 0), 2)
+    mask = np.zeros_like(picture)
+    mask[60:, 90:170] = 1                        # a person always touches the bottom of the frame
+    wanted = cv2.ximgproc.guidedFilter(picture, mask, radius, softness)
+    assert np.abs(follow_edges(picture, mask, radius, softness) - wanted).max() < 1e-4

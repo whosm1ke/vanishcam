@@ -20,7 +20,7 @@ from .base import log
 from .common import MASK_H, MASK_W, Frame, Latest, smoothstep
 from .depth import DepthService, HeightMap
 from .faces import FaceThread
-from .guard import Guard, LookAhead, PlateLearner, grow
+from .guard import Guard, LookAhead, PlateLearner, follow_edges, grow
 from .i18n import Text
 from .models import SEGMENTATION_MODELS
 from .options import opt
@@ -278,7 +278,7 @@ class Matting:
             erase = np.maximum(body, region)     # the shadow gets here too
 
         guide = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
-        body = cv2.ximgproc.guidedFilter(guide, body.astype(np.float32), 5, 1e-3)
+        body = follow_edges(guide, body.astype(np.float32), 5, 1e-3)
         if opt["mask.edge"] > 0.05:
             body = cv2.GaussianBlur(body, (0, 0), opt["mask.edge"])
         body = np.clip(body, 0.0, 1.0)
