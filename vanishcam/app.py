@@ -27,6 +27,7 @@ from PySide6 import __version__ as QT_VERSION
 from PySide6.QtCore import QObject, Qt, QTimer, Slot
 from PySide6.QtWidgets import QApplication
 
+from . import simulation
 from .audio import AudioHub
 from .base import APP_NAME, DATA_DIR, EFFECTS_DIR, LIGHTS_DIR, LOG_FILE, MODELS_DIR, PROFILE_FILE, UserError, log, system_message
 from .common import BLANK, MASK_H, MASK_W, Frame, Latest
@@ -142,6 +143,7 @@ class App(QObject):
             self._timer.start(16)
             code = self.qt.exec()
             self.quit()
+            self.shell.destroy()
             return code
         except Exception as error:
             log.exception("Fatal error")
@@ -931,14 +933,14 @@ def setup_logging() -> None:
                         format="%(asctime)s %(levelname)s %(threadName)s: %(message)s")
 
 
-def main(problem: Text | None = None) -> int:
+def main(problem: Text | None = None, tray: bool = False, check: bool = False, simulated: bool = False) -> int:
     setup_logging()
     if problem is not None:
         log.warning("%s", problem.english)
-    if "--check" in sys.argv[1:]:
+    if check:
         return self_check()
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    mutex = kernel32.CreateMutexW(None, False, f"Local\\{APP_NAME}")
+    mutex = kernel32.CreateMutexW(None, False, f"Local\\{APP_NAME}{' test' if simulated else ''}")
     if ctypes.get_last_error() == 183:           # ERROR_ALREADY_EXISTS
         system_message(t("error.already_running", app=APP_NAME), error=False)
         return 0
@@ -946,7 +948,9 @@ def main(problem: Text | None = None) -> int:
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_NAME)   # our own icon on the taskbar
         qt = QApplication(sys.argv[:1])
-        app = App(qt, "--tray" in sys.argv[1:])
+        app = App(qt, tray)
+        if simulation.active.seconds:
+            QTimer.singleShot(int(simulation.active.seconds * 1000), app.quit)
         if problem is not None:
             app.notify(problem)
         code = app.run()

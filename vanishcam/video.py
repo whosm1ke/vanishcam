@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 import cv2
 import mediapipe as mp
@@ -14,6 +15,7 @@ import numpy as np
 from cv2_enumerate_cameras import enumerate_cameras
 from mediapipe.tasks.python import BaseOptions, vision
 
+from . import simulation
 from .base import log
 from .common import MASK_H, MASK_W, Frame, Latest, smoothstep
 from .depth import DepthService, HeightMap
@@ -39,6 +41,8 @@ def camera_backend() -> int:
 
 
 def list_physical_cameras() -> list[CameraInfo]:
+    if simulation.active.video is not None:
+        return [CameraInfo(0, simulation.active.video.name, f"{simulation.FILE}{simulation.active.video}")]
     cameras = [CameraInfo(c.index, c.name, c.path or "") for c in enumerate_cameras(camera_backend())]
     return [c for c in cameras if not any(word in c.name.lower() for word in VIRTUAL_CAMERA_WORDS)]
 
@@ -103,7 +107,9 @@ class CameraThread(threading.Thread):
             while time.perf_counter() < pause and not (self.stop_event.is_set() or self._reopen.is_set()):
                 time.sleep(0.05)
 
-    def _open(self) -> cv2.VideoCapture | None:
+    def _open(self) -> cv2.VideoCapture | simulation.FileCapture | None:
+        if self.info.path.startswith(simulation.FILE):
+            return simulation.FileCapture(Path(self.info.path.removeprefix(simulation.FILE)))
         # The number of a camera can change after reconnecting, so look for it by the device path.
         index = next((c.index for c in list_physical_cameras() if c.path and c.path == self.info.path),
                      self.info.index)
@@ -120,7 +126,7 @@ class CameraThread(threading.Thread):
                  capture.get(cv2.CAP_PROP_FRAME_HEIGHT), capture.get(cv2.CAP_PROP_FPS))
         return capture
 
-    def _read_until_lost(self, capture: cv2.VideoCapture) -> None:
+    def _read_until_lost(self, capture: cv2.VideoCapture | simulation.FileCapture) -> None:
         last_good = time.perf_counter()
         while not self.stop_event.is_set() and not self._reopen.is_set():
             ok, image = capture.read()

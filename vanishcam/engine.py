@@ -13,6 +13,7 @@ import cv2
 import numpy as np
 import pyvirtualcam
 
+from . import simulation
 from .base import UserError, log
 from .common import BLANK, MASK_H, MASK_W, Frame, Latest
 from .effects import ASH, Effect
@@ -37,7 +38,9 @@ def obs_camera_installed() -> bool:
         return False
 
 
-def open_virtual_camera() -> pyvirtualcam.Camera:
+def open_virtual_camera() -> pyvirtualcam.Camera | simulation.FakeOutput:
+    if simulation.active.no_obs:
+        return simulation.FakeOutput((WIDTH, HEIGHT), FPS, simulation.active.save)
     try:
         return pyvirtualcam.Camera(WIDTH, HEIGHT, FPS, fmt=pyvirtualcam.PixelFormat.BGR, backend="obs")
     except Exception as error:

@@ -19,6 +19,7 @@ import numpy as np
 from mediapipe.tasks.python import BaseOptions, vision
 from mediapipe.tasks.python.components.processors import ClassifierOptions
 
+from . import simulation
 from .base import log, write_json
 from .common import Latest
 from .effects import EffectLibrary
@@ -465,6 +466,10 @@ class GestureThread(threading.Thread):
         self._recognizer.close()
 
     def _find_hands(self, image: np.ndarray, timestamp: int) -> list[Hand]:
+        if simulation.active.gestures:
+            still = np.zeros((21, 3), np.float32)
+            return [Hand(pose, 0.9, pose, 0.9, np.full((21, 2), (0.3 + 0.4 * n, 0.5), np.float32), still, 0.0)
+                    for n, pose in enumerate(simulation.active.poses(time.perf_counter()))]
         rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         result = self._recognizer.recognize_for_video(
             mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), timestamp)

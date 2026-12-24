@@ -162,13 +162,14 @@ void main() {
     float colored = u_stain * smoothstep(-0.60, -0.05, age) * fade_in;
     body = mix(body, tint * (0.25 + 0.95 * light), colored);
 
-    // Hot air where the person has just been.
+    // Hot air where the person has just been. It is gone together with the last particles: a room that keeps
+    // waving by itself would show where the person is.
     float ghost = 0.0;
     for (int i = 0; i < 8; i++) {
         float a = 0.7854 * float(i);
         ghost += texture(t_memory, uv + vec2(cos(a), sin(a)) / A * 0.035).a;
     }
-    float heat = u_haze * sin(3.14159 * clamp((progress - 0.45) / 0.55, 0.0, 1.0)) * ghost / 8.0;
+    float heat = u_haze * sin(3.14159 * clamp((progress - 0.25) / 0.53, 0.0, 1.0)) * ghost / 8.0;
     vec2 swirl = vec2(fbm(q * 8.0 + vec2(0.0, u_clock * 1.7)), fbm(q * 8.0 + vec2(9.1, u_clock * 2.1))) - 0.5;
     vec3 background = clamp(texture(t_background, uv + swirl * 0.030 * heat).rgb * u_gain, 0.0, 1.0);
 

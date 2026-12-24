@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
+import shiboken6
 from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer, QUrl, Slot
 from PySide6.QtGui import QAction, QActionGroup, QFontDatabase, QGuiApplication, QImage
 from PySide6.QtQml import QQmlApplicationEngine, QQmlPropertyMap, qmlRegisterType
@@ -103,6 +104,7 @@ class Shell(QObject):
         self.pictures = Pictures()
         self._window: QQuickWindow | None = None
         self._indicator: QQuickWindow | None = None
+        self._qml: QQmlApplicationEngine | None = None
         self._tray: QSystemTrayIcon | None = None
         self._tray_shown: tuple = ()
         self._told_about_tray = False
@@ -162,6 +164,15 @@ class Shell(QObject):
             if window is not None:
                 window.removeEventFilter(self)
                 window.close()
+
+    def destroy(self) -> None:
+        """Deletes the QML objects while their data is alive, otherwise each of them complains in the log.
+
+        Not a part of stop(): that one may be called by a button of the window, which must outlive its own click.
+        """
+        if self._qml is not None:
+            shiboken6.delete(self._qml)
+            self._qml = self._window = self._indicator = None
 
     # ── Look ──
 

@@ -21,6 +21,7 @@ def test_missing_library_is_explained_instead_of_a_traceback(monkeypatch):
     shown = []
     monkeypatch.setattr(base, "system_message", shown.append)
     monkeypatch.setitem(sys.modules, "vanishcam.app", None)      # the import now fails
+    monkeypatch.setattr(sys, "argv", ["vanishcam"])
     assert __main__.run() == 1
     assert "Could not load a library" in shown[0]
     assert "pip install" in shown[0]
