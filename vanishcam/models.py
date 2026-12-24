@@ -21,6 +21,7 @@ class ModelFile:
     name: str
     url: str
     sha256: str
+    megabytes: float = 0.0       # to tell the person how long to wait
 
     @property
     def path(self) -> Path:
@@ -59,16 +60,19 @@ DEPTH_MODEL = ModelFile(
     "depth_anything_v2_small_fp16.onnx",
     "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_fp16.onnx",
     "2df6223f206b5164e21f664ace61dabeb9bb6a49b8b5a3e00510b4807d0f5b04",
+    49.6,
 )
 FACE_DETECTOR = ModelFile(
     "face_detection_yunet_2023mar.onnx",
     f"{_OPENCV_HOST}/face_detection_yunet/face_detection_yunet_2023mar.onnx",
     "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+    0.2,
 )
 FACE_RECOGNIZER = ModelFile(
     "face_recognition_sface_2021dec.onnx",
     f"{_OPENCV_HOST}/face_recognition_sface/face_recognition_sface_2021dec.onnx",
     "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
+    38.7,
 )
 
 

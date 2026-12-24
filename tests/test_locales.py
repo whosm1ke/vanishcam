@@ -6,6 +6,7 @@ from collections import Counter
 
 from vanishcam import effects, gestures, light
 from vanishcam.app import HOTKEYS
+from vanishcam.gui.editors import LOOK_LINES
 from vanishcam.gui.prefs import CHOICES
 from vanishcam.i18n import LANGUAGES, LOCALES
 from vanishcam.options import BUILTIN_PRESETS, OPTIONS, SECTIONS
@@ -41,7 +42,8 @@ def built_keys() -> set[str]:
         keys |= {f"{kind}.{value}" for value in values}
     keys |= {f"action.{action.removeprefix('do/')}" for action in gestures.ACTIONS}
     keys |= {f"combo.{combo.id}" for combo in gestures.DEFAULT_COMBOS}
-    keys |= {f"preset.{name}" for name in BUILTIN_PRESETS}
+    keys |= {f"{kind}.{name}" for name in BUILTIN_PRESETS for kind in ("preset", "preset_note")}
+    keys |= {f"search.{line}" for line in LOOK_LINES}
     keys |= {f"pref.{name}.{value}" for name, values in CHOICES.items() for value in values}
     keys |= {f"option.system.key_{name}" for name in HOTKEYS}
     keys |= {f"depth.{state}" for state in ("off", "detailed", "late", "fast", "too_slow", "no_directml")}

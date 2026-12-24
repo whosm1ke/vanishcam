@@ -22,7 +22,9 @@ CHOICES = {
     "close": ("tray", "quit"),
     "motion": ("system", "less"),
 }
-_PLAIN: dict[str, Any] = {"setup_done": False, "camera": "", "compact": False, "indicator_at": None, "indicator_small": False}
+# told: how many times each hint was shown; section: the last opened page of the settings; edition: which defaults were applied.
+_PLAIN: dict[str, Any] = {"setup_done": False, "camera": "", "compact": False, "indicator_at": None, "indicator_small": False,
+                          "told": {}, "section": "look", "edition": 0}
 
 
 class Prefs:
@@ -33,7 +35,8 @@ class Prefs:
         try:
             data = json.loads(path.read_text(encoding="utf-8-sig")) if path.is_file() else {}
             for key, value in data.items():
-                if key in CHOICES and value in CHOICES[key] or key in _PLAIN:
+                if key in CHOICES and value in CHOICES[key] or key in _PLAIN and (
+                        _PLAIN[key] is None or type(value) is type(_PLAIN[key])):
                     self._values[key] = value
         except (OSError, ValueError, AttributeError) as error:
             log.warning("Look not read: %s", error)

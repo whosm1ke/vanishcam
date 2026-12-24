@@ -30,7 +30,7 @@ Duo {
                 width: parent.width - x - 32
                 spacing: 14
                 Txt { width: parent.width; size: 28; font { weight: Font.DemiBold; letterSpacing: -0.5 } wrapMode: Text.Wrap; Accessible.role: Accessible.Heading
-                    text: Theme.t(({ camera_busy: "problem.another_app_seems_to_be", camera_none: "problem.no_camera_found", output_none: "problem.no_virtual_camera", output_busy: "problem.the_virtual_camera_is_busy", model: "problem.the_model_did_not_download", model_broken: "problem.the_app_could_not_start" })[page.kind] || "") }
+                    text: Theme.t(({ camera_busy: "problem.another_app_seems_to_be", camera_none: "problem.no_camera_found", output_none: "problem.one_more_app_is_needed", output_busy: "problem.the_virtual_camera_is_busy", model: "problem.the_model_did_not_download", model_broken: "problem.the_app_could_not_start" })[page.kind] || "") }
                 Txt { width: parent.width; size: 15; lineHeight: 23; color: Theme.ink2; wrapMode: Text.Wrap
                     text: page.model ? S.detail : page.kind === "camera_busy" ? Theme.t("problem.camera_is_connected_but_it", { name: S.cameraName })
                         : Theme.t(({ camera_none: "problem.windows_reports_no_physical_webcam", output_none: "problem.video_reaches_the_call_through", output_busy: "problem.obs_virtual_camera_is_installed" })[page.kind] || "") }
@@ -56,12 +56,13 @@ Duo {
                         }
                     }
                 }
+                Check { visible: page.kind === "output_none"; width: parent.width; state_: "wait"; text: Theme.t("problem.the_app_goes_on_by_itself") }
                 Flow {
                     width: parent.width
                     spacing: 8
-                    topPadding: 10
+                    topPadding: 6
                     Key { visible: page.kind === "output_none"; kind: "plate"; implicitHeight: 48; text: Theme.t("problem.open_obsproject_com"); onClicked: app.open("obs") }
-                    Key { kind: page.kind === "output_none" ? "key" : "plate"; implicitHeight: 48; text: page.kind === "model" ? Theme.t("problem.download_again") : page.kind === "output_none" ? Theme.t("problem.check_again") : Theme.t("problem.try_again"); onClicked: app.retry() }
+                    Key { visible: page.kind !== "output_none"; kind: "plate"; implicitHeight: 48; text: page.kind === "model" ? Theme.t("problem.download_again") : Theme.t("problem.try_again"); onClicked: app.retry() }
                     Key { visible: page.kind === "camera_busy"; implicitHeight: 48; text: Theme.t("problem.pick_another_camera"); onClicked: app.page("camera") }
                     Key { visible: page.model; implicitHeight: 48; text: Theme.t("problem.open_the_models_folder"); onClicked: app.open("models") }
                     Key { visible: page.kind === "model"; kind: "quiet"; implicitHeight: 48; text: Theme.t("problem.file_address"); onClicked: app.copy("models") }
@@ -75,9 +76,9 @@ Duo {
             still: true
             locked: true
             crossed: page.kind !== "model" && page.kind !== "model_broken"
-            openTitle: page.camera ? Theme.t("problem.no_picture") : page.model ? Theme.t("problem.not_running_yet") : Theme.t("problem.no_video_in_the_call")
-            openNote: page.camera ? Theme.t("problem.the_call_sees_a_dark") : page.model ? Theme.t("problem.waiting_for_the_model") : Theme.t("problem.there_is_nowhere_to_send")
-            lockNote: page.camera ? Theme.t("problem.waiting_for_the_camera") : page.model ? Theme.t("problem.waiting_for_the_model") : Theme.t("problem.shutter_no_virtual_camera")
+            openTitle: page.camera ? Theme.t("problem.no_picture") : page.model ? Theme.t("problem.not_running_yet") : page.kind === "output_none" ? Theme.t("problem.one_step_left") : Theme.t("problem.no_video_in_the_call")
+            openNote: page.camera ? Theme.t("problem.the_call_sees_a_dark") : page.model ? Theme.t("problem.waiting_for_the_model") : page.kind === "output_none" ? Theme.t("problem.the_call_cannot_see_you_yet") : Theme.t("problem.there_is_nowhere_to_send")
+            lockNote: page.camera ? Theme.t("problem.waiting_for_the_camera") : page.model ? Theme.t("problem.waiting_for_the_model") : page.kind === "output_none" ? Theme.t("problem.first_install_obs_studio") : Theme.t("problem.waiting_until_it_is_free")
         }]
     words: [
         Txt { text: Theme.t("problem.what_was_checked"); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading },

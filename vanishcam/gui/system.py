@@ -28,6 +28,14 @@ def animations_enabled() -> bool:
     return bool(value.value)
 
 
+def letter_of(scan_code: int) -> str:
+    """The letter A-Z of a key by its place on the keyboard, whatever language it types in now; "" for other keys."""
+    if not scan_code:
+        return ""
+    key = ctypes.windll.user32.MapVirtualKeyW(scan_code, 1)          # MAPVK_VSC_TO_VK
+    return chr(key) if 65 <= key <= 90 else ""
+
+
 def hide_from_capture(window_id: int) -> bool:
     """Only the owner sees the window: it is not in screen sharing or screenshots. Needs Windows 10 2004 or newer."""
     return bool(ctypes.windll.user32.SetWindowDisplayAffinity(wintypes.HWND(window_id), 0x11))

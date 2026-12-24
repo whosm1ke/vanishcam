@@ -94,6 +94,10 @@ class Engine(threading.Thread):
     def set_background(self, background: Background) -> None:
         self._commands.put(("background", background))
 
+    def forget_background(self) -> None:
+        """Another camera sees another room. While the person is hidden, the call keeps the old picture."""
+        self._commands.put(("forget", None))
+
     def learn_background(self, background: Background) -> None:
         """A background the app has updated by itself."""
         self._commands.put(("learned", background))
@@ -270,7 +274,11 @@ class Engine(threading.Thread):
                 command, value = self._commands.get_nowait()
             except queue.Empty:
                 return
-            if command in ("background", "learned"):
+            if command == "forget":
+                if not self.hidden and not self.in_transition:
+                    self._background = self._matting.background = None
+                    self.has_background = False
+            elif command in ("background", "learned"):
                 if command == "learned" and (self.hidden or self.in_transition):
                     continue                         # the background stays as it is while the person is invisible
                 self._background = value

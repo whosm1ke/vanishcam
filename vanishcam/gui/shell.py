@@ -270,9 +270,11 @@ class Shell(QObject):
         """After capturing the room the window no longer has to stay on top of the call."""
         if self._topmost:
             self._topmost = False
+            visible = self._window.isVisible()
             self._window.setFlag(Qt.WindowType.WindowStaysOnTopHint, False)
-            self._manners()
-            self._window.show()
+            if visible:                          # it may have been closed during the countdown
+                self._manners()
+                self._window.show()
 
     def hide(self) -> None:
         if self._window is not None:
@@ -280,12 +282,13 @@ class Shell(QObject):
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if watched is self._window and event.type() == QEvent.Type.Close and self.ready:
-            self._app.cancelCapture()
             if self._app.prefs["close"] == "quit":
+                self._app.cancelCapture()
                 self._app.post(self._app.quit)
             else:
+                self._app.window_closed()
                 self.hide()
-                if not self._told_about_tray:
+                if self._app.first_times("tray") or not self._told_about_tray:
                     self._told_about_tray = True
                     self.message(t("notice.still_running"))
             event.ignore()
@@ -329,7 +332,7 @@ class Shell(QObject):
         self._tray.show()
 
     def _tray_clicked(self, reason: QSystemTrayIcon.ActivationReason) -> None:
-        """One click: the console above the tray. Double click: the full window."""
+        """One click: the window as it was left. Double click: the full window."""
         if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
             self.resize(False)
             self.show()
@@ -337,8 +340,6 @@ class Shell(QObject):
             if self.window_active:
                 self.hide()
             else:
-                if not self.window_visible:
-                    self.resize(True)
                 self.show()
 
     def _build_menu(self) -> None:
@@ -375,7 +376,8 @@ class Shell(QObject):
             add(menu, t("tray.quit"), app.quit)
             return
         ready = app.engine.has_background
-        add(menu, t("common.reappear" if app.engine.hidden else "common.vanish"), app.toggle, key("toggle"), enabled=ready)
+        first = "common.reappear" if app.engine.hidden else "common.vanish" if ready else "tray.vanish_after_capture"
+        add(menu, t(first), app.toggle, key("toggle") if ready else "", enabled=ready)
         options(t("tray.main_effect"),
                 [*((e.id, app.library.label(e)) for e in app.library.all()), (RANDOM, t("effects.different_each_time"))],
                 app.profile.default_effect, app.editors.effects.make_main)
@@ -392,7 +394,8 @@ class Shell(QObject):
         add(band, t("option.system.key_clear"), lambda: app.act("do/clear"), key("clear"))
         add(band, t("tray.console"), lambda: self._open("settings:loop"))
         menu.addSeparator()
-        options(t("common.presets"), [(name, preset_label(name)) for name in opt.presets()], "", app.usePreset)
+        options(t("common.presets"), [(name, preset_label(name)) for name in opt.presets()],
+                app.editors.settings.active_preset(), app.usePreset)
         add(menu, t("section.gesture"), app.toggle_gestures, key("gesture"), app.gesture.enabled)
         add(menu, t("section.sound"), app.toggle_sound, on=app.sound.enabled)
         add(menu, t("look_page.floating_indicator"), lambda: app.setPref(

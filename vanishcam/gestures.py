@@ -9,7 +9,7 @@ import time
 import uuid
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -149,18 +149,23 @@ ACTIONS = ("do/light", "do/pin", "do/next_light", "do/guard", "do/record", "do/u
            "do/background")
 
 
+# Vanish the way that is chosen in the main window, whatever it is at the moment.
+MAIN = "main"
+
+
 def new_combo_id() -> str:
     return uuid.uuid4().hex[:8]
 
 
+# People show most of these in an ordinary talk, so a newcomer starts with one gesture and turns on the rest when needed.
 DEFAULT_COMBOS = (
-    Combo("v", "", (("Victory",),), "ash"),
-    Combo("ily", "", (("ILoveYou",),), "vortex"),
-    Combo("two-v", "", (("Victory", "Victory"),), "beam"),
-    Combo("snap", "", (("Closed_Fist",), ("Open_Palm",)), "fire"),
-    Combo("light", "", (("Pointing_Up",),), "do/light", 0.7),
-    Combo("pin", "", (("Thumb_Up",),), "do/pin"),
-    Combo("record", "", (("Closed_Fist", "Closed_Fist"),), "do/record", 0.6),
+    Combo("v", "", (("Victory",),), MAIN),
+    Combo("ily", "", (("ILoveYou",),), "vortex", enabled=False),
+    Combo("two-v", "", (("Victory", "Victory"),), "beam", enabled=False),
+    Combo("snap", "", (("Closed_Fist",), ("Open_Palm",)), "fire", enabled=False),
+    Combo("light", "", (("Pointing_Up",),), "do/light", 0.7, enabled=False),
+    Combo("pin", "", (("Thumb_Up",),), "do/pin", enabled=False),
+    Combo("record", "", (("Closed_Fist", "Closed_Fist"),), "do/record", 0.6, enabled=False),
 )
 
 
@@ -364,6 +369,14 @@ class Profile:
         return Combo(str(item["id"]), own_name(str(item["id"]), str(item["name"])), steps, str(item["effect"]),
                      min(max(float(item.get("hold", GESTURE_HOLD_SECONDS)), 0.1), 3.0), bool(item.get("enabled", True)))
 
+    def keep_old_habits(self) -> None:
+        """For a person who used the app when all gestures were on and V always turned them into ash."""
+        if not self.path.is_file():
+            self.combos = [replace(combo, enabled=True) for combo in self.combos]
+        elif self.default_effect == "ash":       # so far V and the main effect are the same: from now on they stay so
+            self.combos = [replace(combo, effect=MAIN) if combo.id == "v" and combo.effect == "ash" else combo
+                           for combo in self.combos]
+
     def save(self) -> None:
         write_json(self.path, {
             "version": 2,
@@ -384,7 +397,7 @@ class Profile:
         """When an effect is deleted, its combinations get the main one."""
         if self.default_effect == effect_id or not library.exists(self.default_effect):
             self.default_effect = "ash"
-        self.combos = [Combo(c.id, c.name, c.steps, self.default_effect, c.hold, c.enabled)
+        self.combos = [Combo(c.id, c.name, c.steps, MAIN, c.hold, c.enabled)
                        if c.effect == effect_id else c for c in self.combos]
 
 

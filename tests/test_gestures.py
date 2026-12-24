@@ -127,3 +127,23 @@ def test_default_names_follow_the_language_even_from_old_files(tmp_path):
     assert [combo.label for combo in profile.combos] == ["V sign", "Rock"]
     t.language = "uk"
     assert [combo.label for combo in profile.combos] == ["Знак V", "Rock"]
+
+
+def test_newcomer_has_one_gesture_and_others_keep_their_habits(tmp_path):
+    """Seven gestures at once fired by themselves in an ordinary talk."""
+    fresh = Profile(tmp_path / "profile.json")
+    assert [combo.id for combo in fresh.combos if combo.enabled] == ["v"]
+    assert fresh.combos[0].effect == gestures.MAIN
+    fresh.keep_old_habits()                      # the app was used before, but the gestures were never changed: no file
+    assert all(combo.enabled for combo in fresh.combos)
+
+
+def test_old_v_follows_the_main_effect_only_if_they_were_the_same(tmp_path):
+    for main, expected in (("ash", gestures.MAIN), ("fire", "ash")):
+        profile = Profile(tmp_path / f"{main}.json", combos=[V, TWO], default_effect=main)
+        profile.save()
+        again = Profile(profile.path)
+        assert again.load() is None
+        again.keep_old_habits()
+        assert [combo.effect for combo in again.combos] == [expected, "beam"]
+        assert [combo.enabled for combo in again.combos] == [True, True]

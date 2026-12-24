@@ -7,10 +7,10 @@ Item {
     readonly property string form: Window.window ? Window.window.form : "full"
     readonly property var go: Window.window ? Window.window.go : (() => {})
     readonly property var modes: [
-        { key: "guard", name: "main.household", full: "section.guard", on: S.guard_on, act: "do/guard" },
-        { key: "light", name: "option.system.key_light", full: "section.light", on: S.light_on, act: "do/light" },
-        { key: "loop", name: "main.band", full: "section.loop", on: S.route === "settings:loop", act: "" },
-        { key: "echo", name: "main.echo", full: "section.echo", on: S.echo_on, act: "do/echo" }]
+        { key: "guard", name: "main.household", full: "section.guard", note: "main.hides_other_people", on: S.guard_on, act: "do/guard" },
+        { key: "light", name: "option.system.key_light", full: "section.light", note: "main.a_lamp_in_your_hand", on: S.light_on, act: "do/light" },
+        { key: "loop", name: "main.band", full: "section.loop", note: "main.your_copies_with_sound", on: S.copies, act: "" },
+        { key: "echo", name: "main.echo", full: "section.echo", note: "main.a_trail_behind_you", on: S.echo_on, act: "do/echo" }]
 
     function press() { S.locked ? app.capture() : app.toggle() }
 
@@ -37,10 +37,11 @@ Item {
     }
     component Gate: Shutter {
         form: page.form
-        lockTitle: Theme.t("common.capture_the_room")
-        lockNote: Theme.t("main.needed_to_vanish")
+        inviting: true
+        lockTitle: form === "full" ? Theme.t("common.capture_the_room") : Theme.t("main.capture")
+        lockNote: form === "full" ? Theme.t("main.s_to_step_out", { n: S.system_countdown }) : Theme.t("main.the_empty_room")
         enabled: !S.cameraLost || !S.hidden
-        onClicked: page.press()
+        onUsed: page.press()
     }
     component Arrows: Row {
         property int tall: 44
@@ -62,18 +63,28 @@ Item {
                 implicitHeight: grid.tall
                 text: Theme.t(modelData.name)
                 full: Theme.t(modelData.full)
+                note: Theme.t(modelData.note)
+                roomy: grid.columns === 2
+                opens: modelData.act === ""
                 on: modelData.on
                 onClicked: modelData.act !== "" ? app.do(modelData.act) : page.go("settings:loop")
             }
         }
     }
     component Fact: Item {
+        id: fact
         property string name
         property string value
+        property bool opens: false               // the line is a button
+        signal picked()
         width: parent.width
         height: Math.max(20, right.implicitHeight)
+        Tap { id: tap; visible: fact.opens; anchors { fill: parent; topMargin: -4; bottomMargin: -4; leftMargin: -6; rightMargin: -6 } name: fact.name + ": " + fact.value; Accessible.role: Accessible.Button; onClicked: fact.picked()
+            Rectangle { anchors.fill: parent; radius: 6; color: tap.hovered ? Theme.soft : "transparent" }
+            Hint { of: tap; text: Theme.t("problem.pick_another_camera") } }
+        Icon { visible: fact.opens; anchors { right: parent.right; verticalCenter: parent.verticalCenter } name: "next"; size: 13; color: Theme.ink2 }
         Txt { id: left; text: parent.name; color: Theme.ink2 }
-        Txt { id: right; anchors.right: parent.right; width: parent.width - left.width - 12; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: parent.value }
+        Txt { id: right; anchors.right: parent.right; anchors.rightMargin: fact.opens ? 18 : 0; width: parent.width - left.width - 12 - anchors.rightMargin; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: parent.value }
     }
     component Effect: Column {
         spacing: 2
@@ -116,15 +127,15 @@ Item {
                         width: parent.width
                         spacing: 9
                         Rectangle { width: parent.width; height: 1; color: Theme.line }
-                        Fact { name: Theme.t("main.camera"); value: S.cameraName }
-                        Fact { name: Theme.t("main.output"); value: "OBS Virtual Camera" }
-                        Fact { name: Theme.t("main.room"); value: S.locked ? Theme.t("main.not_captured_yet") : Theme.t("main.captured_at", { time: S.backgroundAt }) }
+                        Fact { name: Theme.t("main.camera"); value: S.cameraName; opens: true; onPicked: app.page("camera") }
+                        Fact { name: Theme.t("main.camera_in_zoom"); value: "OBS Virtual Camera" }
+                        Fact { name: Theme.t("main.room"); value: S.locked ? Theme.t("main.not_captured_yet") : Theme.t("main.at_time", { time: S.backgroundAt }) }
                         Row {
                             width: parent.width
                             spacing: 8
                             topPadding: 3
-                            Key { width: (parent.width - 8) / 2; pad: 6; text: S.locked ? Theme.t("main.capture") : Theme.t("main.capture_again"); onClicked: app.capture() }
-                            Key { width: (parent.width - 8) / 2; pad: 6; text: Theme.t("common.settings"); onClicked: page.go("settings") }
+                            Key { visible: !S.locked; width: (parent.width - 8) / 2; pad: 6; text: Theme.t("common.capture_again"); onClicked: app.capture() }
+                            Key { width: S.locked ? parent.width : (parent.width - 8) / 2; pad: 6; text: Theme.t("common.settings"); onClicked: page.go("settings") }
                         }
                     }
                 }
@@ -163,7 +174,7 @@ Item {
                 Item {
                     width: parent.width
                     height: 36
-                    Key { x: -8; pad: 8; kind: "quiet"; implicitHeight: 36; text: S.locked ? Theme.t("common.capture_the_room") : Theme.t("common.capture_again"); onClicked: app.capture() }
+                    Key { visible: !S.locked; x: -8; pad: 8; kind: "quiet"; implicitHeight: 36; text: Theme.t("common.capture_again"); onClicked: app.capture() }
                     Key { anchors.right: parent.right; anchors.rightMargin: -8; pad: 8; kind: "quiet"; implicitHeight: 36; text: Theme.t("common.settings"); onClicked: page.go("settings") }
                 }
             }
@@ -196,7 +207,7 @@ Item {
                 Item {
                     width: parent.width
                     height: 34
-                    Key { x: -8; pad: 8; kind: "quiet"; implicitHeight: 34; text: S.locked ? Theme.t("common.capture_the_room") : Theme.t("common.capture_again"); onClicked: app.capture() }
+                    Key { visible: !S.locked; x: -8; pad: 8; kind: "quiet"; implicitHeight: 34; text: Theme.t("common.capture_again"); onClicked: app.capture() }
                     Key { anchors.right: parent.right; anchors.rightMargin: -8; pad: 8; kind: "quiet"; implicitHeight: 34; text: Theme.t("common.settings"); onClicked: page.go("settings") }
                 }
             }

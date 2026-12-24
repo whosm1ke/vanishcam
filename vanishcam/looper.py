@@ -144,6 +144,12 @@ class LoopStation:
         return take is not None and time.perf_counter() >= take.start
 
     @property
+    def finishing(self) -> bool:
+        """Whether record() now keeps the copy. Otherwise it drops a copy whose length is already set."""
+        take = self._take
+        return take is not None and time.perf_counter() >= take.start and take.seconds is None
+
+    @property
     def counting_in(self) -> bool:
         take = self._take
         return take is not None and time.perf_counter() < take.start
@@ -185,7 +191,9 @@ class LoopStation:
 
     def _begin(self, now: float) -> None:
         try:
-            self._hub.open_mic()
+            if not self._hub.listening:
+                self._hub.open_mic()
+                now = time.perf_counter()        # opening takes a moment, the recording starts after it
         except Exception as error:
             log.exception("Microphone not opened")
             self._notify(Text("notice.record_failed", reason=why(error)))
@@ -274,12 +282,12 @@ class LoopStation:
                 if take.seconds is not None and now >= take.start + take.seconds:
                     self._complete(take)
             idle = self._take is None and not self.layers
-        if idle:
-            if self._hub.playing:
-                self._hub.stop()
+            # The copies play without the microphone. It is closed under the lock, or a recording could begin right now.
             wants_level = opt["light.on"] and opt["light.react"] == "mic"
-            if self._hub.listening and not wants_level and now > self._mic_until:
+            if self._take is None and self._hub.listening and not wants_level and now > self._mic_until:
                 self._hub.close_mic()
+        if idle and self._hub.playing:
+            self._hub.stop()
 
     def _complete(self, take: _Take) -> None:
         """A layer starts playing at once, and the last milliseconds of sound are added as soon as they arrive."""

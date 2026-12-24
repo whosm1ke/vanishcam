@@ -109,7 +109,7 @@ SECTIONS: dict[str, dict[str, list[Option]]] = {
         ],
         "away": [
             choice("guard.away", "room", ("room", "everyone")),
-            text("guard.away_text", "Be right back"),
+            text("guard.away_text", ""),
             slider("guard.away_after", 4, 1, 60, 1),
         ],
         "alerts": [
@@ -257,7 +257,7 @@ SECTIONS: dict[str, dict[str, list[Option]]] = {
         "behaviour": [
             switch("gesture.on", settings.GESTURE_ON_AT_START),
             switch("gesture.upright", True),
-            switch("gesture.confirm", False),
+            switch("gesture.confirm", True),
         ],
     },
     "sound": {
@@ -314,6 +314,8 @@ OPTIONS: dict[str, Option] = {
 
 # Ready presets change only what they list and leave the rest as it was.
 BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
+    "clean": {"guard.on": False, "light.on": False, "echo.on": False} | {
+        option.key: option.default for options in SECTIONS["picture"].values() for option in options},
     "workday": {"guard.on": True, "guard.style": "room", "light.on": False, "echo.on": False, "picture.gamma": 1.1,
                      "picture.sharpen": 0.3, "picture.follow": False, "picture.zoom": 1.0, "guard.alert": True},
     "evening": {"light.on": True, "light.show": False, "light.blend": 1.0, "guard.on": True, "picture.warmth": 0.1},
@@ -325,8 +327,6 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
               "guard.on": False, "picture.contrast": 1.1},
     "noir": {"picture.saturation": 0.0, "picture.contrast": 1.3, "picture.vignette": 0.6, "picture.grain": 0.45,
              "picture.bars": 0.1, "echo.on": False},
-    "clean": {"guard.on": False, "light.on": False, "echo.on": False} | {
-        option.key: option.default for options in SECTIONS["picture"].values() for option in options},
 }
 
 
@@ -336,6 +336,7 @@ class Options:
     def __init__(self) -> None:
         self._values = {key: option.default for key, option in OPTIONS.items()}
         self._extra: dict[str, Any] = {}         # data that does not fit in a control: zones, the chosen light
+        self.stored: set[str] = set()            # what the file had: the rest followed the defaults of that version
         self._lock = threading.Lock()
         self.on_change: Callable[[str], None] = lambda key: None
 
@@ -390,7 +391,7 @@ class Options:
                 return Text("notice.settings_broken", file=keep_aside(path).name)
             except OSError:
                 return Text("notice.settings_unreadable", file=path.name, reason=why(error))
-        self._extra = extra
+        self._extra, self.stored = extra, set(values)
         problems = self.apply(values)
         return Text("notice.settings_partly", reason=problems[0]) if problems else None
 
@@ -405,9 +406,26 @@ class Options:
         own = sorted(path.stem for path in PRESETS_DIR.glob("*.json")) if PRESETS_DIR.is_dir() else []
         return dict.fromkeys(BUILTIN_PRESETS, False) | dict.fromkeys(own, True)
 
+    def matches(self, name: str) -> bool:
+        """Whether everything the preset sets is so right now."""
+        if name in BUILTIN_PRESETS:
+            return all(self._values[key] == value for key, value in BUILTIN_PRESETS[name].items())
+        try:
+            data = json.loads((PRESETS_DIR / f"{name}.json").read_text(encoding="utf-8-sig"))
+            saved, extra = data.get("options", {}), data.get("extra", {})
+            return extra == self._extra and all(self._values[key] == saved.get(key, option.default)
+                                                for key, option in OPTIONS.items() if not key.startswith("system."))
+        except (OSError, ValueError, AttributeError):
+            return False
+
     def load_preset(self, name: str) -> Text | None:
         if name in BUILTIN_PRESETS:
-            self.apply(BUILTIN_PRESETS[name])
+            fresh, last = BUILTIN_PRESETS[name], BUILTIN_PRESETS.get(self._extra.get("preset", ""), {})
+            for key, value in last.items():      # the bars of Noir must not stay in Stream; what the person has set stays
+                if key not in fresh and self._values[key] == value:
+                    self.set(key, OPTIONS[key].default)
+            self.apply(fresh)
+            self.set_extra("preset", name)
             return None
         path = PRESETS_DIR / f"{name}.json"
         for key, option in OPTIONS.items():      # an own preset is the whole state, not an addition

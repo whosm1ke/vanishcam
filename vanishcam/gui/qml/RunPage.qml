@@ -6,12 +6,16 @@ Duo {
     readonly property string step: S.page
     readonly property int number: step === "camera" ? 1 : step === "output" ? 2 : 3
     readonly property bool counting: step === "count"
+    readonly property bool another: step === "camera" && S.setupDone       // not the first run: only the camera changes
+
+    // Not in a box: people took the box for a list and clicked it.
+    component Name: Row { spacing: 10; Icon { anchors.verticalCenter: parent.verticalCenter; name: "camera"; size: 22; color: Theme.brass } Txt { text: "OBS Virtual Camera"; size: 18; lineHeight: 28; font.weight: Font.DemiBold } }
 
     stage: [
         Pane {
             width: run.wide
             height: run.tall
-            source: run.step === "doubt" ? "doubt" : run.step === "start" ? "" : "camera"
+            source: run.step === "doubt" ? "doubt" : run.step === "start" ? "" : run.step === "done" ? "call" : "camera"
             empty: run.step === "start" ? S.progressText : Theme.t("common.waiting_for_the_camera_picture")
             Rectangle {
                 visible: run.counting
@@ -35,16 +39,17 @@ Duo {
             still: run.step !== "done"
             locked: !run.counting && run.step !== "done"
             openTitle: run.counting ? "" : run.step === "done" ? Theme.t("common.youre_visible") : run.step === "start" ? Theme.t("setup.getting_ready") : S.cameraLive ? Theme.t("setup.the_camera_works") : Theme.t("setup.waiting_for_the_camera")
-            openNote: run.counting ? "" : run.step === "done" ? Theme.t("common.the_call_sees_normal_video") : run.step === "output" && S.output === "ok" ? Theme.t("setup.frames_go_to_the_virtual") : S.cameraName
+            openNote: run.counting ? "" : run.step === "done" || run.another ? sees : run.step === "output" && S.output === "ok" ? Theme.t("setup.frames_go_to_the_virtual") : S.cameraName
             share: run.counting ? S.countShare || 0 : S.share
             plateTitle: run.counting ? (S.countLeft > 0 ? Theme.t("setup.s_left", { n: S.countLeft }) : S.person ? Theme.t("setup.waiting_for_you_to_leave") : Theme.t("setup.capturing")) : ""
             plateNote: S.person ? Theme.t("setup.someone_is_in_frame_now") : Theme.t("setup.the_frame_is_empty")
-            onClicked: { app.page("main"); app.toggle() }
+            lockNote: run.step === "start" ? "" : run.step === "doubt" || run.another && S.locked ? Theme.t("shutter.first_capture_the_room") : run.another ? Theme.t("setup.first_finish_with_the_camera") : Theme.t("setup.works_after_step_3")
+            onUsed: if (run.step === "done") app.toggle()
         }]
 
     words: [
         Item {
-            visible: ["camera", "output", "room", "done"].indexOf(run.step) >= 0
+            visible: ["camera", "output", "room", "done"].indexOf(run.step) >= 0 && !run.another
             width: parent.width
             height: 20
             Txt { text: Theme.t("setup.step_of_3", { n: run.number }); color: Theme.ink2 }
@@ -57,8 +62,8 @@ Duo {
             font { weight: Font.DemiBold; letterSpacing: -0.5 }
             wrapMode: Text.Wrap
             Accessible.role: Accessible.Heading
-            text: ({ start: Theme.t("setup.getting_the_app_ready"), camera: Theme.t("setup.which_camera_films_you"), output: S.output === "ok" ? Theme.t("common.the_virtual_camera_is_ready") : Theme.t("setup.checking_the_virtual_camera"),
-                room: Theme.t("setup.lets_capture_the_room_without"), count: Theme.t("setup.please_step_out"), doubt: Theme.t("setup.someone_seems_to_be_in"), done: Theme.t("setup.the_room_is_captured") })[run.step] || ""
+            text: ({ start: Theme.t("setup.getting_the_app_ready"), camera: Theme.t("setup.choose_your_camera"), output: S.output === "ok" ? Theme.t("common.the_virtual_camera_is_ready") : Theme.t("setup.checking_the_virtual_camera"),
+                room: Theme.t("setup.lets_capture_the_empty_room"), count: Theme.t("setup.please_step_out"), doubt: Theme.t("setup.someone_seems_to_be_in"), done: S.gone ? Theme.t("common.youre_hidden") : Theme.t("setup.try_to_vanish") })[run.step] || ""
         },
         Txt {
             visible: text !== ""
@@ -67,7 +72,8 @@ Duo {
             lineHeight: 23
             color: Theme.ink2
             wrapMode: Text.Wrap
-            text: ({ camera: Theme.t("setup.everything_is_processed_on_this"),
+            text: ({ camera: !run.another ? Theme.t("setup.what_the_app_does") + " " + Theme.t("setup.everything_is_processed_on_this") : S.locked ? Theme.t("setup.another_camera_needs_a_picture") : "",
+                done: S.gone ? Theme.t("setup.this_is_what_the_call_sees") : Theme.t("setup.show_two_fingers_or_click"),
                 room: Theme.t("setup.when_you_vanish_this_is"), count: Theme.t("setup.come_back_when_you_hear"),
                 doubt: Theme.t("setup.this_picture_should_show_an") })[run.step] || ""
         },
@@ -86,8 +92,8 @@ Duo {
                 CameraRow { required property var modelData; required property int index; width: parent.width; name: modelData.name; on: modelData.on; onPicked: app.useCamera(index) }
             }
             Key { kind: "quiet"; pad: 0; text: Theme.t("setup.refresh_the_list"); onClicked: app.findCameras() }
-            Txt { topPadding: 6; text: Theme.t("look_page.language"); color: Theme.ink2 }
-            Segments { choices: [{ value: "en", label: "pref.language.en" }, { value: "uk", label: "pref.language.uk" }]; current: S.language; onPicked: value => app.setPref("language", value) }
+            Txt { visible: !run.another; topPadding: 6; text: Theme.t("look_page.language"); color: Theme.ink2 }
+            Segments { visible: !run.another; choices: [{ value: "en", label: "pref.language.en" }, { value: "uk", label: "pref.language.uk" }]; current: S.language; onPicked: value => app.setPref("language", value) }
         },
         Column {
             visible: run.step === "output"
@@ -98,7 +104,7 @@ Duo {
             Check { width: parent.width; state_: S.output === "ok" && S.cameraLive ? "ok" : "wait"; text: Theme.t("common.frames_are_coming_in"); note: S.system_size.replace("x", "×") + ", " + S.system_fps + " " + Theme.t("setup.per_second") }
             Rectangle { width: parent.width; height: 1; color: Theme.line }
             Txt { width: parent.width; size: 15; lineHeight: 23; wrapMode: Text.Wrap; text: Theme.t("setup.in_zoom_meet_teams_or") }
-            Rectangle { width: parent.width; height: 48; radius: 8; color: Theme.recess; Txt { x: 14; height: parent.height; text: "OBS Virtual Camera"; font.weight: Font.DemiBold } }
+            Name { }
         },
         Column {
             visible: run.step === "room"
@@ -123,20 +129,22 @@ Duo {
             spacing: 14
             Check { width: parent.width; state_: S.cameraLive ? "ok" : "wait"; text: Theme.t("setup.the_camera_sends_a_picture") }
             Check { width: parent.width; state_: S.person ? "wait" : "ok"; text: S.person ? Theme.t("setup.waiting_for_the_frame_to") : Theme.t("setup.frame_check_empty"); note: S.person ? Theme.t("setup.a_person_is_visible_now") : "" }
+            Txt { visible: S.everyStart; width: parent.width; size: 13; color: Theme.ink2; wrapMode: Text.Wrap; text: Theme.t("setup.why_at_every_start") }
         },
         Column {
             visible: run.step === "done"
             width: parent.width
             spacing: 14
-            Check { width: parent.width; text: Theme.t("setup.nobody_was_in_frame"); note: Theme.t("setup.built_from_frames", { n: S.system_background_frames }) }
-            Check { width: parent.width; text: Theme.t("setup.the_shutter_is_unlocked") }
             Rectangle { width: parent.width; height: 1; color: Theme.line }
-            Txt { width: parent.width; size: 15; lineHeight: 23; wrapMode: Text.Wrap; text: Theme.t("setup.come_back_and_show_two") }
+            Txt { width: parent.width; size: 15; lineHeight: 23; wrapMode: Text.Wrap; text: Theme.t("setup.in_zoom_meet_teams_or") }
+            Name { }
         }]
 
     foot: [
-        Key { visible: run.step === "camera"; width: parent.width; implicitHeight: 48; kind: "plate"; enabled: S.cameraLive; text: Theme.t("setup.next_virtual_camera"); onClicked: app.page("output") },
-        Key { visible: run.step === "output"; width: parent.width; implicitHeight: 48; kind: "plate"; enabled: S.output === "ok"; text: Theme.t("setup.next_the_room"); onClicked: app.page("room") },
+        Key { visible: run.step === "camera" && !run.another; width: parent.width; implicitHeight: 48; kind: "plate"; enabled: S.cameraLive; text: Theme.t("setup.next"); onClicked: app.page("output") },
+        Key { visible: run.another && S.locked; width: parent.width; implicitHeight: 48; kind: "plate"; enabled: S.cameraLive; text: Theme.t("common.capture_the_room"); onClicked: app.capture() },
+        Key { visible: run.another; width: parent.width; implicitHeight: S.locked ? 44 : 48; kind: S.locked ? "key" : "plate"; text: S.locked ? Theme.t("common.back") : Theme.t("setup.done"); onClicked: app.page("main") },
+        Key { visible: run.step === "output"; width: parent.width; implicitHeight: 48; kind: "plate"; enabled: S.output === "ok"; text: Theme.t("setup.next"); onClicked: app.page("room") },
         Key { visible: run.step === "output"; width: parent.width; text: Theme.t("common.back"); onClicked: app.page("camera") },
         Key { visible: run.step === "room"; width: parent.width; implicitHeight: 48; kind: "plate"; enabled: S.cameraLive; text: Theme.t("setup.start_the_countdown"); onClicked: app.capture() },
         Key { visible: run.step === "room"; width: parent.width; text: Theme.t("common.back"); onClicked: app.page("output") },

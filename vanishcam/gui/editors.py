@@ -21,6 +21,7 @@ from ..effects import FRONTS, SHAPES, SLIDERS, SOUNDS, Effect, Slider, random_ef
 from ..gestures import (
     ACTIONS,
     BUILTIN_POSES,
+    MAIN,
     MAX_STEPS,
     Combo,
     Hand,
@@ -37,6 +38,7 @@ from ..light import KINDS, LAMP_SLIDERS, LAMPS, LOOK_SLIDERS, PLACES, Lamp, Ligh
 from ..models import FACE_DETECTOR, FACE_RECOGNIZER
 from ..options import BUILTIN_PRESETS, OPTIONS, SECTIONS, Option, opt, preset_label
 from ..sound import read_wav
+from .prefs import CHOICES
 
 if TYPE_CHECKING:
     from ..app import App
@@ -89,6 +91,8 @@ class EffectEditor(Editor):
     def __init__(self, app: App) -> None:
         super().__init__(app)
         self._saved = self._draft = app.library.get("ash")
+        self._fresh = False                      # the draft is a random effect that is not based on the saved one
+        self._mix: Effect | None = None          # what chance has made, before the person changed it
         self._pictures_wanted: dict[str, Effect] = {}
         self._pictures_made: dict[str, Effect] = {}
         self._drawing = False
@@ -101,9 +105,13 @@ class EffectEditor(Editor):
     def unsaved(self) -> bool:
         return self._draft != self._saved
 
+    def _take(self, effect: Effect) -> None:
+        self._saved = self._draft = effect
+        self._fresh = False
+
     def start(self) -> None:
-        self._saved = self._draft = self._app.library.get(
-            "ash" if self._app.profile.default_effect == RANDOM else self._app.profile.default_effect)
+        self._take(self._app.library.get(
+            "ash" if self._app.profile.default_effect == RANDOM else self._app.profile.default_effect))
         self.refresh()
 
     def refresh(self) -> None:
@@ -119,23 +127,34 @@ class EffectEditor(Editor):
         values = {s.key: getattr(effect, s.key) for sliders in SLIDERS.values() for s in sliders}
         sounds = {key: getattr(effect, key) for key in ("sound_vanish", "sound_appear")}
         self._put(fx=values | {
-            "id": self._saved.id, "name": self._app.library.label(effect), "own": self._saved.is_own, "unsaved": self.unsaved,
-            "main": self._saved.id == self._app.profile.default_effect, "front": effect.front, "shape": effect.shape,
+            "id": "" if self._fresh else self._saved.id, "fresh": self._fresh, "unsaved": self.unsaved,
+            "loose": self.unsaved and not (self._fresh and self._draft == self._mix),
+            "name": t("effects.new_effect") if self._fresh else self._app.library.label(effect),
+            "own": self._saved.is_own and not self._fresh,
+            "main": self._saved.id == self._app.profile.default_effect and not self._fresh,
+            "front": effect.front, "shape": effect.shape,
             "glow1": to_hex(effect.glow1), "glow2": to_hex(effect.glow2), **sounds,
             **{f"{key}_file": "" if value in SOUNDS else Path(value).name for key, value in sounds.items()}})
         if self._app.engine is not None:
             self._app.preview.effect = effect
 
     @Slot()
-    def opened(self) -> None:
-        """The page is open: the test starts with the effect that is already chosen."""
+    def showChosen(self) -> None:
+        """The test starts with the effect that is in use now."""
+        main = self._app.profile.default_effect
+        if not self.unsaved and main not in (RANDOM, self._saved.id):
+            self._take(self._app.library.get(main))
         self.play()
         self._show()
+
+    @Slot()
+    def opened(self) -> None:
+        self.showChosen()
         self._draw_pictures()
 
     @Slot(str)
     def choose(self, effect_id: str) -> None:
-        self._saved = self._draft = self._app.library.get(effect_id)
+        self._take(self._app.library.get(effect_id))
         self._show()
         self.play()
 
@@ -174,25 +193,29 @@ class EffectEditor(Editor):
 
     @Slot()
     def surprise(self) -> None:
-        self._draft = replace(random_effect(), id=self._saved.id, name=self._saved.name)
+        """A random mix is a new effect: the chosen one stays as it was."""
+        self._draft = self._mix = replace(random_effect(), id="", name="")
+        self._fresh = True
         self._show()
         self.play()
 
     @Slot()
     def revert(self) -> None:
-        self._draft = self._saved
+        self._take(self._saved)
         self._show()
 
     @Slot(result=str)
     def newName(self) -> str:
+        if self._fresh:
+            return t("effects.random_effect")
         return t("effects.own_name", name=self._app.library.label(self._saved))
 
     @Slot(str, result=str)
     def save(self, name: str) -> str:
         """An empty name updates the own effect. Returns an explanation if it did not work."""
-        draft = self._draft if not name and self._saved.is_own else replace(self._draft, id="", name=name)
+        update = not name and self._saved.is_own and not self._fresh
         try:
-            self._saved = self._draft = self._app.library.save(draft)
+            self._take(self._app.library.save(self._draft if update else replace(self._draft, id="", name=name)))
         except UserError as error:
             return str(error)
         self._app.apply_profile()
@@ -215,7 +238,8 @@ class EffectEditor(Editor):
     @Slot(result=str)
     def removalNote(self) -> str:
         used = self._app.profile.uses_effect(self._saved.id)
-        return t("effects.removal_note", names=", ".join(c.label for c in used)) if used else ""
+        note = t("effects.removal_note", names=", ".join(c.label for c in used)) + " " if used else ""
+        return note + t("common.it_cannot_be_undone")
 
     @Slot()
     def remove(self) -> None:
@@ -225,7 +249,7 @@ class EffectEditor(Editor):
             self._say(error.args[0])
             return
         self._app.profile.forget_effect(self._saved.id, self._app.library)
-        self._saved = self._draft = self._app.library.get(self._app.profile.default_effect)
+        self._take(self._app.library.get(self._app.profile.default_effect))
         self._app.apply_profile()
         self._app.editors.refresh()
 
@@ -306,6 +330,8 @@ class LightEditor(Editor):
     def __init__(self, app: App) -> None:
         super().__init__(app)
         self._saved = self._draft = app.rig.look
+        self._fresh = False                      # the draft is a random light that is not based on the saved one
+        self._mix: LightLook | None = None
         self._put(lookList=[], look={}, lookRoom=[slider_dict(s, f"light_param.{s.key}") for s in LOOK_SLIDERS],
                   lookLamp=[slider_dict(s, f"lamp_param.{s.key}") for s in LAMP_SLIDERS],
                   lookPlaces=choices_of("lamp_place", PLACES), lookKinds=choices_of("lamp_kind", KINDS))
@@ -315,7 +341,7 @@ class LightEditor(Editor):
         return self._draft != self._saved
 
     def start(self) -> None:
-        self._saved = self._draft = self._app.rig.look
+        self._saved, self._draft, self._fresh = self._app.rig.look, self._app.rig.look, False
         self.refresh()
 
     def refresh(self) -> None:
@@ -326,7 +352,10 @@ class LightEditor(Editor):
     def _show(self) -> None:
         look = self._draft
         self._put(look={s.key: getattr(look, s.key) for s in LOOK_SLIDERS} | {
-            "id": self._saved.id, "name": self._app.lights.label(look), "own": self._saved.is_own, "unsaved": self.unsaved,
+            "id": "" if self._fresh else self._saved.id, "fresh": self._fresh, "unsaved": self.unsaved,
+            "loose": self.unsaved and not (self._fresh and look == self._mix),
+            "name": t("light_page.new_light") if self._fresh else self._app.lights.label(look),
+            "own": self._saved.is_own and not self._fresh,
             "ambient_color": to_hex(look.ambient_color),
             "lamps": [{s.key: getattr(lamp, s.key) for s in LAMP_SLIDERS} | {
                 "on": lamp.on, "place": lamp.place, "kind": lamp.kind, "color": to_hex(lamp.color)} for lamp in look.lamps]})
@@ -338,7 +367,7 @@ class LightEditor(Editor):
 
     @Slot(str)
     def choose(self, look_id: str) -> None:
-        self._saved = self._app.lights.get(look_id)
+        self._saved, self._fresh = self._app.lights.get(look_id), False
         opt.set_extra("light.look", self._saved.id)
         self._use(self._saved)
 
@@ -382,21 +411,26 @@ class LightEditor(Editor):
                               kind=random.choice(KINDS),
                               color=tuple(random.choice([40, 120, 200, 255]) for _ in range(3)), **values))
         look = {s.key: amount(s, 0.1, 0.7) for s in LOOK_SLIDERS}
-        self._use(LightLook(self._saved.id, self._saved.name, **look, lamps=tuple(lamps)))
+        self._fresh, self._mix = True, LightLook("", "", **look, lamps=tuple(lamps))
+        self._use(self._mix)
 
     @Slot()
     def revert(self) -> None:
+        self._fresh = False
         self._use(self._saved)
 
     @Slot(result=str)
     def newName(self) -> str:
+        if self._fresh:
+            return t("light_page.random_light")
         return t("light_page.own_name", name=self._app.lights.label(self._saved))
 
     @Slot(str, result=str)
     def save(self, name: str) -> str:
-        draft = self._draft if not name and self._saved.is_own else replace(self._draft, id="", name=name)
+        update = not name and self._saved.is_own and not self._fresh
         try:
-            self._saved = self._app.lights.save(draft)
+            self._saved = self._app.lights.save(self._draft if update else replace(self._draft, id="", name=name))
+            self._fresh = False
         except UserError as error:
             return str(error)
         opt.set_extra("light.look", self._saved.id)
@@ -447,6 +481,7 @@ class GestureEditor(Editor):
         self._crowded = 0
         self._pose_ready: OwnPose | None = None
         self._put(combos=[], poses=[], poseChoices=[], outcomeChoices=[], fired="", recording=False, recordedSteps=[],
+                  recordedText="",
                   pose={"phase": "idle", "count": 0, "left": 0, "note": ""}, maxSteps=MAX_STEPS)
 
     def refresh(self) -> None:
@@ -455,7 +490,7 @@ class GestureEditor(Editor):
         outcomes = self._outcomes()
         self._put(
             combos=[{"id": c.id, "name": c.label, "steps": self._describe(c, names), "enabled": c.enabled,
-                     "outcome": outcomes.get(c.effect, outcomes["ash"]), "effect": c.effect} for c in profile.combos],
+                     "outcome": outcomes.get(c.effect, outcomes[MAIN]), "effect": c.effect} for c in profile.combos],
             poses=[{"id": p.id, "name": p.name, "used": [c.label for c in profile.uses_pose(p.id)]} for p in profile.poses],
             poseChoices=pairs(names), outcomeChoices=pairs(outcomes))
 
@@ -464,12 +499,17 @@ class GestureEditor(Editor):
 
     def _outcomes(self) -> dict[str, str]:
         library = self._app.library
-        return {e.id: library.label(e) for e in library.all()} | {RANDOM: t("effects.different_each_time")} | {
+        ways = {MAIN: t("gestures.the_chosen_effect"), **{e.id: library.label(e) for e in library.all()},
+                RANDOM: t("gestures.a_random_effect")}
+        return {key: t("gestures.vanish_with", name=name) for key, name in ways.items()} | {
             action: t(f"action.{action.removeprefix('do/')}") for action in ACTIONS}
 
     @staticmethod
     def _describe(combo: Combo, names: dict[str, str]) -> str:
         return "  →  ".join(" + ".join(names.get(pose, t("gestures.deleted")) for pose in step) for step in combo.steps)
+
+    def describe(self, combo: Combo) -> str:
+        return self._describe(combo, self._names())
 
     def see(self) -> str:
         """What the app sees right now."""
@@ -508,7 +548,7 @@ class GestureEditor(Editor):
     @Slot(str, result="QVariantMap")
     def combo(self, combo_id: str) -> dict[str, Any]:
         """Data for the combination sheet; an empty id means a new one."""
-        found = self._find(combo_id) or Combo("", "", (), "ash")
+        found = self._find(combo_id) or Combo("", "", (), MAIN)
         return {"id": found.id, "name": found.label if combo_id else "",
                 "steps": [list(step) for step in found.steps], "effect": found.effect, "hold": found.hold}
 
@@ -525,7 +565,7 @@ class GestureEditor(Editor):
         fresh = Combo(combo_id or new_combo_id(), name.strip(), rows, effect, round(hold, 2), old.enabled if old else True)
         fresh = replace(fresh, name=own_name(fresh.id, fresh.name or self._describe(fresh, self._names())[:60]))
         combos = self._app.profile.combos
-        self._keep([fresh if c.id == combo_id else c for c in combos] if old else [*combos, fresh])
+        self._keep([fresh if c.id == combo_id else c for c in combos] if old else [fresh, *combos])      # in sight at once
         return ""
 
     @Slot(bool)
@@ -533,7 +573,7 @@ class GestureEditor(Editor):
         self._recorder = StepRecorder() if on else None
         self._put(recording=on)
         if on:
-            self._put(recordedSteps=[])
+            self._put(recordedSteps=[], recordedText="")
 
     # ── Own gestures ──
 
@@ -555,11 +595,13 @@ class GestureEditor(Editor):
 
     @Slot()
     def keepPose(self) -> None:
-        if self._pose_ready is not None:
-            self._app.profile.poses = [*self._app.profile.poses, self._pose_ready]
+        ready = self._pose_ready
+        self.cancelPose()
+        if ready is not None:
+            self._app.profile.poses = [*self._app.profile.poses, ready]
             self._app.apply_profile()
             self.refresh()
-        self.cancelPose()
+            self._put(pose={"phase": "saved", "count": 0, "left": 0, "note": "", "id": ready.id})
 
     @Slot(str)
     def removePose(self, pose_id: str) -> None:
@@ -569,15 +611,16 @@ class GestureEditor(Editor):
 
     def _record_pose(self, now: float) -> None:
         gesture = self._app.gesture
+        note = t("gestures.leave_one_hand") if len(gesture.hands) > 1 else ""        # while it can still be fixed
         if now < self._pose_starts:
-            self._put(pose={"phase": "count", "count": 0, "left": int(self._pose_starts - now) + 1, "note": ""})
+            self._put(pose={"phase": "count", "count": 0, "left": int(self._pose_starts - now) + 1, "note": note})
         elif now < self._pose_starts + self.RECORD:
             if gesture.seen != self._seen and gesture.hands:
                 if len(gesture.hands) == 1:
                     self._pose_hands.append(gesture.hands[0])
                 else:
                     self._crowded += 1
-            self._put(pose={"phase": "record", "count": len(self._pose_hands), "left": 0, "note": ""})
+            self._put(pose={"phase": "record", "count": len(self._pose_hands), "left": 0, "note": note})
         else:
             self._pose_starts = None
             self._finish_pose()
@@ -594,7 +637,6 @@ class GestureEditor(Editor):
             log.info("Gesture recorded: %d samples, tolerance %.2f", len(self._pose_ready.samples), self._pose_ready.tolerance)
             if known is None:
                 self.keepPose()
-                self._put(pose={"phase": "saved", "count": 0, "left": 0, "note": ""})
                 return
             phase = "known"
             note = t("gestures.already_known", name=self._names()[known])
@@ -604,7 +646,9 @@ class GestureEditor(Editor):
         gesture, now = self._app.gesture, time.perf_counter()
         if self._recorder is not None and gesture.seen != self._seen:
             if self._recorder.update([h.pose for h in gesture.hands if h.pose], now):
-                self._put(recordedSteps=[list(step) for step in self._recorder.steps])
+                names = self._names()
+                self._put(recordedText=" + ".join(names.get(pose, "?") for pose in self._recorder.steps[-1]),
+                          recordedSteps=[list(step) for step in self._recorder.steps])
                 if len(self._recorder.steps) == MAX_STEPS:
                     self.record(False)
         if self._pose_starts is not None:
@@ -690,7 +734,8 @@ class GuardEditor(Editor):
 class LoopEditor(Editor):
     def __init__(self, app: App) -> None:
         super().__init__(app)
-        self._put(bandStatus="", bandPlace=0.0, bandLevel=0.0, bandRecording=False, bandCounting=False, layers=[], microphones=[])
+        self._put(bandStatus="", bandPlace=0.0, bandLevel=0.0, bandRecording=False, bandCounting=False, bandButton="record",
+                  layers=[], microphones=[])
 
     @Slot()
     def opened(self) -> None:
@@ -713,15 +758,27 @@ class LoopEditor(Editor):
     def remove(self, number: int) -> None:
         self._app.loops.remove(number)
 
+    @Slot()
+    def clear(self) -> None:
+        """The page has already asked."""
+        self._app.loops.clear()
+
     def tick(self) -> None:
         loops = self._app.loops
         self._put(bandStatus=loops.status(), bandPlace=round(loops.position(), 3), bandRecording=loops.recording,
                   bandCounting=loops.counting_in,
+                  bandButton="finish" if loops.finishing else "cancel" if loops.recording or loops.counting_in else "record",
                   bandLevel=round(min(float(self._app.hub.level), 1.0), 2),
                   layers=[{"number": n.number, "muted": n.muted, "backwards": n.backwards} for n in loops.layers])
 
 
 # ── Settings ──────────────────────────────────────────────────────────────────
+
+
+# The lines of the page "Language and look" and their labels. search.<line> holds other words people may type.
+LOOK_LINES = {"language": "look_page.language", "theme": "look_page.theme", "indicator": "look_page.floating_indicator",
+              "close": "look_page.close_button", "autostart": "look_page.start_with_windows",
+              "motion": "look_page.interface_animation", "files": "look_page.log_and_app_files"}
 
 
 class Settings(Editor):
@@ -730,7 +787,26 @@ class Settings(Editor):
         self._put(presets=[])
 
     def refresh(self) -> None:
-        self._put(presets=[{"name": name, "label": preset_label(name), "own": own} for name, own in opt.presets().items()])
+        now = self.active_preset()
+        self._put(presets=[{"name": name, "label": preset_label(name), "note": "" if own else f"preset_note.{name}",
+                            "own": own, "on": name == now} for name, own in opt.presets().items()])
+
+    def active_preset(self) -> str:
+        """The preset that matches what is on now; "" when something has been changed since."""
+        copies = bool(self._app.loops.layers)    # with them "Everything off" would not be true
+        return next((name for name in opt.presets() if opt.matches(name) and not (name == "clean" and copies)), "")
+
+    @Slot(str, result="QVariantList")
+    def findLook(self, text: str) -> list[str]:
+        """The lines of "Language and look" are not options of the schema, but people look for them too."""
+        parts = text.lower().split()
+
+        def everything(line: str) -> str:
+            keys = ["common.look_and_startup", LOOK_LINES[line], f"search.{line}",
+                    *(f"pref.{line}.{value}" for value in CHOICES.get(line, ()))]
+            return " ".join(text for key in keys for text in t.every(key)).lower()
+
+        return [line for line in LOOK_LINES if parts and all(part in everything(line) for part in parts)]
 
     @Slot(str, result="QVariantList")
     def section(self, key: str) -> list[dict[str, Any]]:
@@ -798,6 +874,7 @@ class Editors:
         self.guard = GuardEditor(app)
         self.loops = LoopEditor(app)
         self.settings = Settings(app)
+        self._sets_stale = True                  # whether to check again which preset is on
 
     def start(self) -> None:
         self.effects.start()
@@ -814,6 +891,7 @@ class Editors:
     def option_changed(self, key: str) -> None:
         if key == "light.look" and self._app.engine is not None:
             self.light.refresh()
+        self._sets_stale = True
 
     def tick(self) -> None:
         app, state = self._app, self._app.state
@@ -823,11 +901,11 @@ class Editors:
         # While the person sets up gestures, effects or light, their movements are only tested and do nothing.
         testing = route in ("effects", "settings:gesture", "settings:light")
         app.gesture.on_test = self.gestures.fired if testing else None
-        if route in ("effects", "settings:light"):
+        if route in ("effects", "settings:light", "settings:mask"):
             app.preview.active.set()
         else:
             app.preview.active.clear()
-        if route == "effects":
+        if route in ("effects", "settings:mask"):
             self.effects.tick()
         elif route == "settings:light":
             self.light.tick()
@@ -837,4 +915,7 @@ class Editors:
             self.guard.tick()
         elif route in ("settings:loop", "settings:echo"):
             self.loops.tick()
+        elif route == "settings:sets" and self._sets_stale:
+            self._sets_stale = False
+            self.settings.refresh()
 

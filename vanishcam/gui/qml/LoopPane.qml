@@ -21,10 +21,10 @@ Column {
             width: pane.two ? 300 : pane.width
             spacing: 8
             Txt { width: parent.width; size: 16; font.weight: Font.DemiBold; wrapMode: Text.Wrap; text: S.bandStatus; Accessible.role: Accessible.StatusBar }
-            Key { width: parent.width; implicitHeight: 52; kind: "plate"; text: S.bandRecording ? Theme.t("band.finish_the_layer") : Theme.t("option.system.key_record"); hint: "Ctrl + Alt + " + S.system_key_record; onClicked: app.do("do/record") }
+            Key { width: parent.width; implicitHeight: 52; kind: "plate"; text: Theme.t(({ finish: "band.finish_the_layer", cancel: "band.cancel_recording" })[S.bandButton] || "option.system.key_record"); hint: "Ctrl + Alt + " + S.system_key_record; onClicked: app.do("do/record") }
             Row { width: parent.width; spacing: 8
                 Key { width: (parent.width - 8) / 2; pad: 6; text: S.paused ? Theme.t("band.play") : Theme.t("band.pause"); enabled: S.layers.length > 0; onClicked: app.do("do/pause") }
-                Key { width: (parent.width - 8) / 2; pad: 6; text: Theme.t("band.remove_all"); enabled: S.layers.length > 0; onClicked: app.do("do/clear") } }
+                Key { width: (parent.width - 8) / 2; pad: 6; text: Theme.t("band.remove_all"); enabled: S.layers.length > 0; onClicked: S.layers.length > 1 ? sure.open() : band.clear() } }
             Repeater {
                 model: S.layers
                 Item {
@@ -43,4 +43,5 @@ Column {
         }
     }
     Options { width: parent.width; groups: cfg.section("loop") }
+    Sheet { id: sure; title: Theme.t("band.remove_all_copies", { n: S.layers.length }); text: Theme.t("band.they_cannot_be_restored"); yes: Theme.t("band.remove_all"); onAccepted: band.clear() }
 }

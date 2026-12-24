@@ -9,10 +9,11 @@ Item {
     readonly property string section: S.route.split(":")[1] || ""
     readonly property bool narrow: width < 720
     // The editors work only for the page named in the route, so the default page must be named too.
-    function settle() { if (!stacked && section === "") app.go("settings:guard") }
+    function settle() { if (!stacked && section === "") app.go("settings:" + S.lastSection) }
     onStackedChanged: Qt.callLater(settle)           // not now: the route is what is creating this page
     Component.onCompleted: Qt.callLater(settle)
     readonly property var go: Window.window ? Window.window.go : (() => {})
+    readonly property var working: ({ guard: S.guard_on, light: S.light_on, loop: S.copies, echo: S.echo_on })     // a brass mark means "on"
     readonly property var nav: [
         { title: "common.modes", items: [["guard", "section.guard"], ["light", "section.light"], ["loop", "section.loop"], ["echo", "section.echo"]] },
         { title: "settings.picture_and_sound", items: [["picture", "section.picture"], ["mask", "section.mask"], ["sound", "section.sound"]] },
@@ -33,7 +34,7 @@ Item {
             id: column
             width: parent.width - (menuBar.visible ? 14 : 0)
             spacing: 1
-            Field { id: words; width: parent.width; implicitHeight: 38; leftPadding: 38; placeholderText: Theme.t("settings.find_a_setting"); name: Theme.t("settings.search_settings"); Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 15; stroke: 1.5; color: Theme.inkRecess } }
+            Field { id: words; width: parent.width; implicitHeight: 38; leftPadding: 38; clearable: true; placeholderText: Theme.t("settings.find_a_setting"); name: Theme.t("settings.search_settings"); Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 15; stroke: 1.5; color: Theme.inkRecess } }
             Repeater {
                 model: page.stacked && page.searching ? [] : page.nav
                 Column {
@@ -54,6 +55,7 @@ Item {
                             Accessible.role: Accessible.PageTab
                             Accessible.name: Theme.t(modelData[1])
                             Accessible.selected: on
+                            Accessible.description: lamp.visible ? Theme.t("guard.on") : ""
                             Keys.onReturnPressed: click()
                             onClicked: { words.text = ""; page.go("settings:" + modelData[0]) }
                             background: Item {
@@ -61,8 +63,8 @@ Item {
                                 Focus { of: item; anchors.margins: -1; radius: 8 }
                             }
                             contentItem: Item {
-                                Txt { x: 12; width: parent.width - (item.on ? 40 : 18); height: parent.height; elide: Text.ElideRight; text: Theme.t(item.modelData[1]); font.weight: item.on ? Font.DemiBold : Font.Normal }
-                                Rectangle { visible: item.on; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } width: page.narrow ? 12 : 18; height: 5; radius: 2.5; color: Theme.brass }
+                                Txt { x: 12; width: parent.width - (lamp.visible ? 40 : 18); height: parent.height; elide: Text.ElideRight; text: Theme.t(item.modelData[1]); font.weight: item.on ? Font.DemiBold : Font.Normal }
+                                Rectangle { id: lamp; visible: page.working[item.modelData[0]] === true; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } width: page.narrow ? 12 : 18; height: 5; radius: 2.5; color: Theme.brass }
                             }
                         }
                     }
@@ -91,6 +93,7 @@ Item {
             onSourceChanged: scroll.contentY = 0
             Binding { target: pane.item; property: "words"; value: words.text.trim(); when: pane.status === Loader.Ready && pane.item.hasOwnProperty("words") }
             Binding { target: pane.item; property: "section"; value: page.section; when: pane.status === Loader.Ready && pane.item.hasOwnProperty("section") }
+            Binding { target: pane.item; property: "scrolled"; value: scroll.contentY; when: pane.status === Loader.Ready && pane.item.hasOwnProperty("scrolled") }
         }
     }
 }

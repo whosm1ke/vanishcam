@@ -78,3 +78,9 @@ def test_installed_app_does_not_switch_startup_on_by_itself(run_key, monkeypatch
     monkeypatch.setattr(prefs_module, "PACKED", True)
     renew_autostart()
     assert not autostart()
+
+
+def test_value_of_a_wrong_type_is_ignored(tmp_path):
+    (tmp_path / "ui.json").write_text('{"told": 5, "section": ["x"], "edition": 1}', encoding="utf-8")
+    prefs = Prefs(tmp_path / "ui.json")
+    assert (prefs["told"], prefs["section"], prefs["edition"]) == ({}, "look", 1)

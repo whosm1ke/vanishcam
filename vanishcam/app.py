@@ -47,18 +47,18 @@ from .depth import DepthService
 from .effects import Effect, EffectLibrary
 from .engine import Engine, open_virtual_camera
 from .faces import FaceThread, KnownFaces
-from .gestures import ACTIONS, Combo, GestureThread, Hand, Profile
+from .gestures import ACTIONS, MAIN, Combo, GestureThread, Hand, Profile
 from .gui import system
 from .gui.editors import Editors
 from .gui.prefs import CHOICES, Prefs, autostart, renew_autostart, set_autostart
 from .gui.shell import Shell, State, check_files
-from .i18n import Text, t, why
+from .i18n import Text, english, t, why
 from .library import RANDOM
 from .light import LightLibrary, LightRig
 from .looper import LoopStation
 from .models import DEPTH_MODEL, FACE_DETECTOR, FACE_RECOGNIZER, ModelFile, download_models, failure_reason, required_models
 from .notices import NoticeQueue
-from .options import OPTIONS, opt, preset_label
+from .options import OPTIONS, SECTIONS, opt, preset_label
 from .preview import PreviewThread
 from .scene import SceneJob, SceneRenderer
 from .sound import EffectSound, find_call_device
@@ -110,7 +110,12 @@ class App(QObject):
         self._capture_when_live = False
         self._doubted: Background | None = None
         self._was_visible = True                 # whether the window was visible before capturing the room
+        self._back_to = "main"                   # the page from which the room is being captured
+        self._told_to_clear = -1e9               # when the person was asked to confirm removing all copies
+        self._had_copies = False
+        self._keys_held = False                  # the hotkeys rest while the person is choosing a new letter
         self._background_at = ""
+        self._room_camera = ""                   # the camera that took the room picture
         self._hotkeys: system.HotkeyThread | None = None
         self._busy_keys: list[str] = []
         self._closing = False
@@ -123,7 +128,9 @@ class App(QObject):
                        cameras=[], cameraName="", cameraLive=False, cameraLost=False, output="wait", locked=True,
                        hidden=False, moving=False, gone=False, share=0.0, countLeft=0, person=False, busyKeys=[],
                        backgroundAt="", restart=False, handText="", version=QT_VERSION, countShare=0.0, effectName="",
-                       effectSeconds=0.0, random=False, gestures=True, sound=True, paused=False, fxMain=0)
+                       effectSeconds=0.0, random=False, gestures=True, sound=True, paused=False, fxMain=0,
+                       copies=False, byFingers=False, everyStart=False, keptAnyway=False, retouched=False, onlyYou=False,
+                       setupDone=False)
         self._put_prefs()
         self.shell = Shell(self)
         self._timer = QTimer(self)
@@ -209,12 +216,37 @@ class App(QObject):
             report(Text("start.preparing_relief"), 0.6)
             self.depth.start(BLANK)
         report(Text("start.preparing_effects"), 0.8)
-        problems = [self.profile.load(), *self.library.load(), *self.lights.load(), self._known.load()]
+        problems = [self._load_gestures(), *self.library.load(), *self.lights.load(), self._known.load()]
         self.rig.look = self.lights.get(opt.extra("light.look", "orb"))
         self.sound.connect()
         problems += [self.sound.prepare(effect) for effect in self.library.all()]
         for problem in filter(None, problems):
             self.notify(problem)
+
+    def _load_gestures(self) -> Text | None:
+        """The first start of this version writes the profile: a newcomer gets calm defaults, others keep their habits."""
+        problem = self.profile.load()
+        if self.prefs["edition"] < 1:
+            if self.prefs["setup_done"]:
+                self.profile.keep_old_habits()
+                opt.set("gesture.confirm", False)
+                if "guard.away_text" not in opt.stored:
+                    opt.set("guard.away_text", "Be right back")
+                self._save_at = time.perf_counter()
+            try:
+                self.profile.save()
+                self.prefs["edition"] = 1
+            except OSError as error:
+                log.warning("Gestures not saved: %s", error)
+        return problem
+
+    def first_times(self, name: str, times: int = 3) -> bool:
+        """For hints that a person needs only until they get used to a thing."""
+        told = self.prefs["told"]
+        if told.get(name, 0) >= times:
+            return False
+        self.prefs["told"] = told | {name: told.get(name, 0) + 1}
+        return True
 
     def _launch(self, cameras: list[CameraInfo]) -> None:
         """The models are ready. Starts the threads with the last used camera, or with the first one."""
@@ -267,8 +299,9 @@ class App(QObject):
         return [{"name": c.name, "on": c == now} for c in self._cameras]
 
     # ── Models that not everybody needs ──
-    def _provide_for_modes(self) -> None:
-        """Downloads and starts what the enabled modes need to work at full strength."""
+    @staticmethod
+    def _models_for_modes() -> list[ModelFile]:
+        """What the enabled modes need to work at full strength."""
         wanted = []
         if opt["guard.on"]:
             wanted.append(FACE_DETECTOR)
@@ -276,35 +309,49 @@ class App(QObject):
                 wanted.append(FACE_RECOGNIZER)
         if (opt["light.on"] and opt["light.depth"] != "simple") or (opt["guard.on"] and opt["guard.depth"]):
             wanted.append(DEPTH_MODEL)
-        if wanted:
+        return wanted
+
+    def _provide_for_modes(self) -> None:
+        if wanted := self._models_for_modes():
             self.provide(wanted)
 
-    def provide(self, models: list[ModelFile], then: Callable[[], None] = lambda: None) -> None:
-        """Downloads models in the background. Until then the modes run simplified."""
+    def provide(self, models: list[ModelFile], then: Callable[[], None] | None = None) -> None:
+        """Downloads models in the background. Until then the modes run simplified. then: what is waiting for them."""
         missing = [model for model in models if not model.is_ready()]
         start_depth = DEPTH_MODEL in models and not self.depth.ready
         if not missing and not start_depth:
-            then()
+            if then is not None:
+                then()
             return
         if self._providing:
             if missing:
                 self.notify(Text("notice.models_busy"))
             return
         self._providing = True
+        guarding = opt["guard.on"] and self.engine.has_background and then is None
 
         def job() -> None:
             try:
                 if missing:
-                    self.notify(Text("notice.models_loading"))
+                    size = math.ceil(sum(model.megabytes for model in missing))
+                    self.notify(Text("notice.guard_loading", size=size) if guarding else Text("notice.models_loading", size=size))
                     download_models(lambda _text, _part: None, missing)
                 if start_depth:
                     frame = self.camera.frames.get()
                     self.depth.start(frame.image if frame else BLANK)
                 if missing:
-                    self.notify(Text("notice.models_ready"))
-                self.post(then)
-            except UserError as error:
-                self.notify(error.args[0])
+                    self.notify(Text("notice.guard_ready") if guarding else Text("notice.models_ready"))
+                if then is not None:
+                    self.post(then)
+            except UserError as error:           # the reason first: a long file name used to push it out of the line
+                log.warning("Model not downloaded: %s", english(error))
+                reason = failure_reason(error.__cause__ or error)
+                if then is not None:
+                    self.notify(Text("notice.download_failed", reason=reason))
+                elif reason.key == "reason.offline":
+                    self.notify(Text("notice.no_internet"))
+                else:
+                    self.notify(Text("notice.model_failed", reason=reason))
             except Exception:
                 log.exception("Model not prepared")
             finally:
@@ -327,6 +374,9 @@ class App(QObject):
             self._provide_for_modes()
         if key == "guard.on" and opt[key] and not self.engine.has_background:
             self.show_notice(Text("notice.guard_needs_room"))
+        if key == "light.on" and opt[key] and self.rig.in_hand and self.state.get("route") != "settings:light" \
+                and self.first_times("light"):
+            self.show_notice(Text("notice.raise_a_hand"))
         if key == "light.react" and opt[key] == "mic" or key == "light.on" and opt["light.react"] == "mic" and opt[key]:
             try:
                 self.hub.open_mic()
@@ -363,6 +413,7 @@ class App(QObject):
         language = self.prefs["language"]
         self.state.put(theme=self.prefs["theme"], language=language, indicator=self.prefs["indicator"], close=self.prefs["close"],
                        motion=self.prefs["motion"], autostart=autostart(), indicatorSmall=self.prefs["indicator_small"],
+                       lastSection=self.prefs["section"],
                        reduced=self.prefs["motion"] == "less" or not system.animations_enabled())
 
     @Slot(str, str)
@@ -398,6 +449,9 @@ class App(QObject):
     def restart_hotkeys(self) -> None:
         if self._hotkeys is not None:
             self._hotkeys.stop()
+            self._hotkeys = None
+        if self._keys_held:
+            return
         actions: dict[str, tuple[str, Callable[[], None]]] = {}
         for name in HOTKEYS:
             run = self.toggle if name == "toggle" else (lambda: self.post(self.toggle_gestures)) if name == "gesture" else (
@@ -414,6 +468,21 @@ class App(QObject):
             self.show_notice(Text("notice.keys_taken", keys=", ".join(
                 f"Ctrl+Alt+{opt[f'system.key_{name}']}" for name in fresh)))
 
+    @Slot(bool)
+    def holdHotkeys(self, hold: bool) -> None:
+        """While a new letter is being chosen, the shortcuts must reach the window and do nothing."""
+        if hold != self._keys_held and self.engine is not None and not self._closing:
+            self._keys_held = hold
+            self.restart_hotkeys()
+
+    @Slot(str, int, int, result=bool)
+    def pressHotkey(self, name: str, scan_code: int, key: int) -> bool:
+        """The key by its place on the keyboard: in the Ukrainian layout the same key types another letter."""
+        letter = system.letter_of(scan_code) or (chr(key) if 65 <= key <= 90 else "")
+        if letter:
+            self.setHotkey(name, letter)
+        return bool(letter)
+
     @Slot(str, str)
     def setHotkey(self, name: str, letter: str) -> None:
         """If another action of the app already has the letter, the two swap."""
@@ -423,7 +492,11 @@ class App(QObject):
             return
         for other in HOTKEYS:
             if other != name and letter and opt[f"system.key_{other}"] == letter:
-                opt.set(f"system.key_{other}", opt[key])
+                mine = opt[key]
+                opt.set(f"system.key_{other}", mine)
+                action, loser = Text(f"option.system.key_{name}"), Text(f"option.system.key_{other}")
+                self.show_notice(Text("notice.keys_swapped", action=action, letter=letter, other=loser, old=mine) if mine else
+                                 Text("notice.key_moved", action=action, letter=letter, other=loser))
         opt.set(key, letter)
 
     @Slot()
@@ -455,11 +528,23 @@ class App(QObject):
     def _on_gesture(self, combo: Combo, origin: tuple[float, float] | None) -> None:
         """Called by the recognition thread."""
         if opt["gesture.confirm"]:
-            self.notify(Text("notice.gesture", name=combo.label))
+            self.post(lambda: self._tell_gesture(combo))
         if combo.effect in ACTIONS:
             self.act(combo.effect)
         else:
-            self.engine.toggle(origin, self.library.get(combo.effect))
+            chosen = self.profile.default_effect if combo.effect == MAIN else combo.effect
+            self.engine.toggle(origin, self.library.get(chosen))
+
+    def _tell_gesture(self, combo: Combo) -> None:
+        """Without this it is not clear why the person has just vanished. Windows notifications come only the first times."""
+        first = self.first_times("gesture")
+        shown = self.editors.gestures.describe(combo)
+        text = Text("notice.gesture_first", name=shown) if first else Text("notice.gesture", name=shown)
+        if self.shell.window_visible:
+            log.info("Notice: %s", text.english)
+            self._queue.add(text, time.perf_counter())
+        elif first:
+            self.show_notice(text)
 
     def act(self, name: str) -> None:
         """Runs an action from ACTIONS. Safe to call from any thread."""
@@ -476,18 +561,27 @@ class App(QObject):
             self.notify(Text("notice.light", name=self.lights.label(look)))
         elif name == "do/guard":
             opt.set("guard.on", not opt["guard.on"])
-            self.notify(Text("notice.guard_on" if opt["guard.on"] else "notice.guard_off"))
+            if not opt["guard.on"]:
+                self.notify(Text("notice.guard_off"))
+            elif self.engine.has_background and all(model.is_ready() for model in self._models_for_modes()):
+                self.notify(Text("notice.guard_on"))         # otherwise another notice tells what is missing
         elif name == "do/echo":
             opt.set("echo.on", not opt["echo.on"])
         elif name == "do/record":
-            if self.engine.hidden:
+            if self.engine.hidden and not (self.loops.recording or self.loops.counting_in):      # finishing is always possible
                 self.notify(Text("notice.record_needs_you"))
             else:
                 self.loops.record()
         elif name == "do/undo":
             self.loops.undo()
         elif name == "do/clear":
-            self.loops.clear()
+            now, count = time.perf_counter(), len(self.loops.layers)
+            if count > 1 and now - self._told_to_clear > 5.0:        # there is nowhere to get the copies back from
+                self._told_to_clear = now
+                self.notify(Text("notice.clear_again", n=count))
+            else:
+                self._told_to_clear = -1e9
+                self.loops.clear()
         elif name == "do/pause":
             self.loops.pause()
         elif name == "do/background":
@@ -496,6 +590,8 @@ class App(QObject):
     def _watch_visitors(self) -> None:
         """Tells the owner that somebody is behind them, although the call does not see it."""
         if not self.engine.guarding or not (opt["guard.alert"] or opt["guard.alert_sound"]):
+            return
+        if self._providing:                      # until the models are here, the call may still see the visitor
             return
         matte, now = self.matting.mattes.get(), time.perf_counter()
         if matte is None or matte.visitors < 0.006 or now - matte.frame.t > 0.5:
@@ -545,6 +641,9 @@ class App(QObject):
     @Slot(str)
     def go(self, route: str) -> None:
         self.state.put(route=route)
+        if route.startswith("settings:"):
+            self.prefs["section"] = route.partition(":")[2]
+            self.state.put(lastSection=self.prefs["section"])
         self.shell.show()
 
     def toggle_gestures(self) -> None:
@@ -559,9 +658,18 @@ class App(QObject):
     @Slot(int)
     def useCamera(self, number: int) -> None:
         if self.camera is not None and 0 <= number < len(self._cameras):
+            before = self._camera_id()
             self.camera.use(self._cameras[number])
-            self.prefs["camera"] = self._cameras[number].path or self._cameras[number].name
+            self._remember_camera()
+            if opt["guard.on"] and self.engine.has_background and self._camera_id() != before:
+                self.show_notice(Text("notice.guard_needs_room"))
             self.state.put(cameras=self._camera_list())
+
+    def _camera_id(self) -> str:
+        return self.camera.info.path or self.camera.info.name
+
+    def _remember_camera(self) -> None:
+        self.prefs["camera"] = self._camera_id()
 
     @Slot()
     def findCameras(self) -> None:
@@ -592,7 +700,7 @@ class App(QObject):
         if name == "camera":
             self.findCameras()
         if name == "output" and self.camera is not None:
-            self.prefs["camera"] = self.camera.info.path or self.camera.info.name
+            self._remember_camera()
         if name == "main":
             self.prefs["setup_done"] = True
         self.state.put(page=name, route="main")
@@ -601,7 +709,7 @@ class App(QObject):
     def open(self, what: str) -> None:
         """A site, a folder or a Windows page. Only addresses from this list."""
         if what == "obs":
-            webbrowser.open("https://obsproject.com")
+            webbrowser.open("https://obsproject.com/download")
         elif what == "privacy":
             os.startfile("ms-settings:privacy-webcam")
         elif what == "log":
@@ -628,8 +736,12 @@ class App(QObject):
             return
         self.gesture.paused = True
         self._was_visible = self.shell.window_visible
+        page = self.state.get("page")
+        if page != "doubt":                      # after a doubtful picture the place to return to stays the same
+            self._back_to = "main" if page == "camera" and self.prefs["setup_done"] else page
         self._count_end = time.perf_counter() + opt["system.countdown"]
-        self.state.put(page="count", countLeft=int(opt["system.countdown"]), person=False)
+        self.state.put(page="count", countLeft=int(opt["system.countdown"]), person=False,
+                       everyStart=self._back_to == "main" and not self._background_at)
         self.shell.show(topmost=True)
 
     @Slot()
@@ -638,6 +750,13 @@ class App(QObject):
             return
         self._count_end = self._doubted = None
         self._leave_capture()
+
+    def window_closed(self) -> None:
+        """The countdown goes on without the window: the person was told that they need not watch it."""
+        self._was_visible = False
+        if self._doubted is not None:            # nobody will answer the question now
+            self.cancelCapture()
+            self.show_notice(Text("notice.somebody_was_in_frame"))
 
     def _person_in_frame(self) -> bool:
         self.matting.keep_awake()
@@ -667,8 +786,8 @@ class App(QObject):
                 images.append(frame.image)
             background = Background.from_frames(images)
             share = self._matting_model.person_share(background.image)
-            if opt["system.beep"]:
-                winsound.Beep(880, 160)
+            if opt["system.beep"]:               # the high one means "come back", the low one means "look here"
+                winsound.Beep(880, 160) if share <= PERSON else winsound.Beep(330, 400)
             self.post(lambda: self._background_ready(background, share))
         except Exception as error:
             text = error.args[0] if isinstance(error, UserError) else Text("notice.capture_failed", reason=why(error))
@@ -690,6 +809,7 @@ class App(QObject):
         background, self._doubted = self._doubted, None
         if keep and background is not None:
             self._keep_background(background)
+            self.state.put(keptAnyway=True)
         else:
             self._doubted = None
             self.capture()
@@ -697,9 +817,13 @@ class App(QObject):
     def _keep_background(self, background: Background) -> None:
         first = not self.engine.has_background
         self.engine.set_background(background)
+        self.state.put(keptAnyway=False)
         self._background_at = time.strftime("%H:%M")
+        self._room_camera = self._camera_id()
         self._leave_capture()
-        if not self.prefs["setup_done"]:
+        if self._back_to != "main":              # the last step of the first run
+            self._remember_camera()
+            self.prefs["setup_done"] = True      # nothing more is needed, even if the window is closed right here
             self.state.put(page="done")
             self.shell.show()
             return
@@ -713,7 +837,7 @@ class App(QObject):
 
     def _leave_capture(self) -> None:
         self.gesture.paused = False
-        self.state.put(page="main" if self.prefs["setup_done"] else "room")
+        self.state.put(page=self._back_to)
         self.shell.lower()
         if not self._was_visible:
             self.shell.hide()
@@ -763,6 +887,7 @@ class App(QObject):
         self._count(now)
         self._show_shutter()
         self._watch_visitors()
+        self._watch_copies()
         self.editors.tick()
         self.shell.tick()
 
@@ -789,8 +914,17 @@ class App(QObject):
             self._capture_when_live = False
             self.capture()
 
+    def _watch_copies(self) -> None:
+        """The first copy plays exactly where the person sits, so it is easy to miss."""
+        have = bool(self.loops.layers)
+        if have and not self._had_copies and opt["loop.layout"] == "recorded" and self.first_times("copy"):
+            self.show_notice(Text("notice.move_aside"))
+        self._had_copies = have
+
     def _show_shutter(self) -> None:
         engine = self.engine
+        if engine.has_background and not engine.hidden and not engine.in_transition and self._camera_id() != self._room_camera:
+            engine.forget_background()
         locked = not engine.has_background
         effect = engine.default_effect if self.profile.default_effect == RANDOM else self.library.get(self.profile.default_effect)
         self.state.put(
@@ -798,7 +932,14 @@ class App(QObject):
             share=round(engine.progress, 4), locked=locked, backgroundAt=self._background_at,
             effectName=t("effects.different_each_time") if self.profile.default_effect == RANDOM else self.library.label(effect),
             effectSeconds=effect.seconds, random=self.profile.default_effect == RANDOM,
-            gestures=self.gesture.enabled, sound=self.sound.enabled, paused=self.loops.paused)
+            gestures=self.gesture.enabled, sound=self.sound.enabled, paused=self.loops.paused,
+            copies=(not engine.hidden or opt["loop.when_hidden"]) and any(
+                layer.shots and not layer.muted for layer in self.loops.layers),
+            onlyYou=engine.guarding and not self._providing and all(model.is_ready() for model in self._models_for_modes()),
+            retouched=any(opt[option.key] != option.default for options in SECTIONS["picture"].values() for option in options),
+            setupDone=self.prefs["setup_done"], byFingers=self.gesture.enabled and any(
+                combo.enabled and combo.steps == (("Victory",),) and combo.effect not in ACTIONS
+                for combo in self.profile.combos))
 
     # ── The end ──
 

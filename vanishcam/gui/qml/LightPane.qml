@@ -31,7 +31,7 @@ Column {
                 MouseArea { anchors.fill: parent; enabled: pane.lamp >= 0; cursorShape: Qt.PointingHandCursor; preventStealing: true
                     onPressed: look.drag(pane.lamp, mouseX / width, mouseY / height); onPositionChanged: if (pressed) look.drag(pane.lamp, mouseX / width, mouseY / height) }
             }
-            Txt { width: parent.width; wrapMode: Text.Wrap; size: 13; color: Theme.ink2; text: Theme.t("light_page.only_you_see_this_test") + " " + (S.lookInHand ? Theme.t("light_page.raise_a_hand_and_the") : "") }
+            Txt { width: parent.width; wrapMode: Text.Wrap; size: 13; color: Theme.ink2; text: (S.light_on ? Theme.t("light_page.the_call_sees_this_light") : Theme.t("light_page.only_you_see_this_test")) + " " + Theme.t("light_page.drag_the_lamp") + " " + (S.lookInHand ? Theme.t("light_page.raise_a_hand_and_the") : "") }
             Flow {
                 width: parent.width
                 spacing: 6
@@ -44,7 +44,7 @@ Column {
                         on: modelData.id === S.look.id
                         width: label.implicitWidth + (on ? 46 : 26)
                         height: 36
-                        onClicked: S.look.unsaved && !on ? (drop.id_ = modelData.id, drop.open()) : look.choose(modelData.id)
+                        onClicked: S.look.loose && !on ? (drop.id_ = modelData.id, drop.open()) : look.choose(modelData.id)
                         Rectangle { y: 2; visible: !item.on; width: parent.width; height: parent.height; radius: 8; color: Theme.edge }
                         Rectangle { y: item.on ? 2 : 0; width: parent.width; height: parent.height; radius: 8; color: item.on ? Theme.soft : item.hovered ? Theme.hover(Theme.key) : Theme.key; border { width: item.on ? 1 : 0; color: Theme.edge }
                             Rectangle { visible: item.on; x: 13; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 5; radius: 2.5; color: Theme.brass }
@@ -57,7 +57,7 @@ Column {
             width: pane.two ? (pane.width - 28) * 0.5 : pane.width
             spacing: 6
             Txt { width: parent.width; size: 20; font.weight: Font.DemiBold; elide: Text.ElideRight; text: S.look.name || "" }
-            Txt { width: parent.width; size: 13; wrapMode: Text.Wrap; color: Theme.ink2; text: S.look.unsaved ? Theme.t("common.you_have_unsaved_changes") : Theme.t("light_page.relief") + ": " + S.depth }
+            Txt { visible: S.look.unsaved === true; width: parent.width; size: 13; wrapMode: Text.Wrap; color: Theme.ink2; text: S.look.fresh ? Theme.t("light_page.a_random_mix") : Theme.t("common.you_have_unsaved_changes") }
             Segments { choices: [{ value: "0", label: "1" }, { value: "1", label: "2" }, { value: "2", label: "3" }, { value: "room", label: "light_page.room" }, { value: "ways", label: "light_page.behaviour" }]; current: pane.part; onPicked: value => pane.part = value }
             Column {
                 visible: pane.lamp >= 0
@@ -83,14 +83,14 @@ Column {
                 topPadding: 8
                 Key { kind: "plate"; text: S.look.own ? Theme.t("common.save") : Theme.t("light_page.save_as_your_own"); enabled: S.look.unsaved === true; onClicked: S.look.own ? look.save("") : (name.value = look.newName(), name.open()) }
                 Key { text: Theme.t("common.reset_changes"); enabled: S.look.unsaved === true; onClicked: look.revert() }
-                Key { text: Theme.t("light_page.hang_or_take"); onClicked: look.pin() }
-                Key { kind: "quiet"; pad: 8; text: Theme.t("light_page.random"); onClicked: look.surprise() }
+                Key { text: S.lookInHand ? Theme.t("light_page.leave_the_lamp_in_the_air") : Theme.t("light_page.take_the_lamp_in_hand"); onClicked: look.pin() }
+                Key { kind: "quiet"; pad: 8; text: Theme.t("light_page.random"); onClicked: S.look.loose ? (drop.id_ = "", drop.open()) : look.surprise() }
                 Key { kind: "quiet"; pad: 8; text: Theme.t("common.folder"); onClicked: look.folder() }
                 Key { visible: S.look.own === true; kind: "quiet"; pad: 8; text: Theme.t("common.delete"); onClicked: bye.open() }
             }
         }
     }
     Sheet { id: name; ask: true; title: Theme.t("light_page.name"); check: text => look.save(text) }
-    Sheet { id: bye; title: Theme.t("light_page.delete_the_light", { name: S.look.name || "" }); yes: Theme.t("common.delete"); onAccepted: look.remove() }
-    Sheet { id: drop; property string id_; title: Theme.t("common.changes_are_not_saved"); text: Theme.t("light_page.if_you_pick_another_light"); yes: Theme.t("common.discard_changes"); no: Theme.t("common.stay"); onAccepted: look.choose(id_) }
+    Sheet { id: bye; title: Theme.t("light_page.delete_the_light", { name: S.look.name || "" }); text: Theme.t("common.it_cannot_be_undone"); yes: Theme.t("common.delete"); onAccepted: look.remove() }
+    Sheet { id: drop; property string id_; title: Theme.t("common.changes_are_not_saved"); text: Theme.t("light_page.if_you_pick_another_light"); yes: Theme.t("common.discard_changes"); no: Theme.t("common.stay"); risky: true; onAccepted: id_ === "" ? look.surprise() : look.choose(id_) }
 }

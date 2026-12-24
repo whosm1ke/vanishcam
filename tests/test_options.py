@@ -93,6 +93,8 @@ def test_preset_names_follow_the_language():
 
 
 def test_default_caption_follows_the_language_and_an_own_one_does_not():
+    assert away_caption() == "", "the call must not see a caption nobody asked for"
+    opt.set("guard.away_text", "Be right back")
     assert away_caption() == "Be right back"
     t.language = "uk"
     assert away_caption() == "Зараз повернуся"
@@ -100,3 +102,13 @@ def test_default_caption_follows_the_language_and_an_own_one_does_not():
     assert away_caption() == "Coffee"
     opt.set("guard.away_text", "")
     assert away_caption() == ""
+
+
+def test_next_preset_takes_away_what_the_previous_one_brought():
+    """After Noir and Stream the call had cinema bars and noise that Stream says nothing about."""
+    opt.set("picture.tint", 0.4)                 # set by the person, not by a preset
+    opt.load_preset("noir")
+    opt.load_preset("stream")
+    assert (opt["picture.bars"], opt["picture.grain"]) == (0.0, 0.0)
+    assert opt["picture.tint"] == 0.4 and opt["guard.on"] and opt.matches("stream")
+    opt.set_extra("preset", "")

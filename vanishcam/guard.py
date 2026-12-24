@@ -404,4 +404,6 @@ class PlateLearner:
         height, width = plate.shape[:2]
         full = cv2.resize(weight, (width, height), interpolation=cv2.INTER_LINEAR)[..., None]
         fresh = image.astype(np.float32) / np.maximum(gain, 0.2)
-        return np.clip(plate + (fresh - plate) * full, 0, 255).astype(np.uint8)
+        # Rounded, not cut: cutting darkened the room a little every second, except behind the person. After
+        # vanishing the call saw their pale silhouette there.
+        return np.clip(np.rint(plate + (fresh - plate) * full), 0, 255).astype(np.uint8)

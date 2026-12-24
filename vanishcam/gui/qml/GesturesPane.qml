@@ -28,7 +28,7 @@ Column {
                         opacity: line.modelData.enabled ? 1 : 0.6
                         Txt { width: parent.width; wrapMode: Text.Wrap; text: line.modelData.name; font.weight: Font.Medium }
                         Txt { width: parent.width; wrapMode: Text.Wrap; size: 13; color: Theme.ink2; text: line.modelData.steps }
-                        Txt { width: parent.width; wrapMode: Text.Wrap; size: 13; color: Theme.ink2; text: Theme.t("gestures.action") + ": " + line.modelData.outcome }
+                        Txt { width: parent.width; wrapMode: Text.Wrap; size: 13; color: Theme.ink2; text: line.modelData.outcome.charAt(0).toUpperCase() + line.modelData.outcome.slice(1) }
                     }
                     Row {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -50,13 +50,13 @@ Column {
             Repeater {
                 model: S.poses
                 Item { required property var modelData; width: parent.width; height: 40; Txt { height: 40; width: parent.width - 100; elide: Text.ElideRight; text: modelData.name; font.weight: Font.Medium }
-                    Key { anchors.right: parent.right; kind: "quiet"; implicitHeight: 40; pad: 8; text: Theme.t("common.delete"); onClicked: { bye.id_ = modelData.id; bye.title = Theme.t("gestures.delete_the_gesture", { name: modelData.name }); bye.text = modelData.used.length ? Theme.t("gestures.these_combinations_go_with_it", { names: modelData.used.join(", ") }) : ""; bye.open() } } }
+                    Key { anchors.right: parent.right; kind: "quiet"; implicitHeight: 40; pad: 8; text: Theme.t("common.delete"); onClicked: { bye.id_ = modelData.id; bye.title = Theme.t("gestures.delete_the_gesture", { name: modelData.name }); bye.text = modelData.used.length ? Theme.t("gestures.these_combinations_go_with_it", { names: modelData.used.join(", ") }) + " " + Theme.t("common.it_cannot_be_undone") : Theme.t("common.it_cannot_be_undone"); bye.open() } } }
             }
             Key { width: parent.width; implicitHeight: 40; text: Theme.t("gestures.record_a_new_gesture"); onClicked: record.open() }
         }
     }
     Options { width: parent.width; groups: cfg.section("gesture") }
     ComboSheet { id: combo }
-    PoseSheet { id: record }
+    PoseSheet { id: record; onTaught: id => { combo.edit(""); combo.steps = [[id]] } }
     Sheet { id: bye; property string id_; yes: Theme.t("common.delete"); onAccepted: gest.removePose(id_) }
 }

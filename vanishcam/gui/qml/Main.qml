@@ -18,8 +18,9 @@ Window {
 
     // An unsaved effect or light is never lost silently.
     function go(route) {
-        const loose = S.route === "effects" && S.fx.unsaved || S.route === "settings:light" && S.look.unsaved
+        const loose = S.route === "effects" && S.fx.loose || S.route === "settings:light" && S.look.loose
         if (loose && route !== S.route) { leave.route = route; leave.open(); return }
+        if (S.route === "effects" && route !== S.route && S.fx.unsaved) fx.revert()       // a random mix nobody has touched
         app.go(route)
     }
 
@@ -120,11 +121,11 @@ Window {
         x: Math.round((win.width - width) / 2)
         y: inBar ? Math.round((40 - height) / 2) : win.height - height - 16
         width: Math.min(note.implicitWidth + 28, inBar ? room : win.width - 40)
-        height: note.height + (inBar ? 10 : 22)
+        height: note.height + (!inBar ? 22 : note.lineCount > 1 ? 4 : 12)
         radius: inBar ? 6 : 8
         color: inBar ? Theme.soft : Theme.menu
         border { width: inBar ? 0 : 1; color: Theme.edge }
-        Txt { id: note; anchors.centerIn: parent; width: news.width - 28; elide: Text.ElideRight; maximumLineCount: news.inBar ? 1 : 3; wrapMode: news.inBar ? Text.NoWrap : Text.Wrap; size: news.inBar ? 13 : 14; text: news.text; horizontalAlignment: Text.AlignHCenter; Accessible.role: Accessible.AlertMessage; Accessible.name: text }
+        Txt { id: note; anchors.centerIn: parent; width: news.width - 28; elide: Text.ElideRight; maximumLineCount: news.inBar ? 2 : 3; wrapMode: Text.Wrap; size: news.inBar ? 13 : 14; lineHeight: news.inBar ? 17 : 20; text: news.text; horizontalAlignment: Text.AlignHCenter; Accessible.role: Accessible.AlertMessage; Accessible.name: text }
         HoverHandler { id: over }
         property bool hovered: over.hovered
         property bool visualFocus: false
@@ -138,6 +139,7 @@ Window {
         text: Theme.t("window.if_you_leave_now_they")
         yes: Theme.t("common.discard_changes")
         no: Theme.t("common.stay")
+        risky: true
         onAccepted: { S.route.startsWith("settings") ? look.revert() : fx.revert(); app.go(route) }
     }
 
