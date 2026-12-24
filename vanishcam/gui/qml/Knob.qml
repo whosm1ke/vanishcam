@@ -5,7 +5,7 @@ import QtQuick.Templates as T
 T.Dial {
     id: knob
     readonly property int count: S.fxList.length + 1
-    readonly property real spread: Math.min(42 * (count - 1), 270)
+    readonly property real spread: Math.max(42, Math.min(42 * (count - 1), 270))
     from: 0
     to: Math.max(count - 1, 1)
     stepSize: 1

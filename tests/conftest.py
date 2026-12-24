@@ -20,3 +20,11 @@ def fresh_state():
         opt.set(key, option.default)
     yield
     t.language = DEFAULT
+
+
+@pytest.fixture(scope="session")
+def qt():
+    """One application for all tests: Qt allows only one in a process."""
+    from PySide6.QtWidgets import QApplication
+
+    yield QApplication.instance() or QApplication([])

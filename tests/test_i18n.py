@@ -45,9 +45,9 @@ def test_language_changes_at_once_and_text_is_lazy():
 
 def test_log_gets_english_even_when_the_app_speaks_ukrainian():
     t.language = "uk"
-    error = UserError(Text("error.save", reason=Text("reason.disk_full")))
-    assert str(error) == "Не вдалося зберегти: На диску немає місця."
-    assert english(error) == "Could not save: The disk is full."
+    error = UserError(Text("notice.file_skipped", file="a.json", reason=Text("reason.damaged_file")))
+    assert str(error) == "Пропустив файл a.json: файл пошкоджено."
+    assert english(error) == "Skipped the file a.json: the file is damaged."
 
 
 def test_values_are_inserted_as_they_are():

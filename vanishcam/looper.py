@@ -18,7 +18,7 @@ import numpy as np
 from .audio import RATE, AudioHub
 from .base import log
 from .common import ASPECT, MASK_H, MASK_W
-from .i18n import Text
+from .i18n import Text, why
 from .i18n import t as text
 from .options import opt
 from .scene import Sprite
@@ -188,7 +188,7 @@ class LoopStation:
             self._hub.open_mic()
         except Exception as error:
             log.exception("Microphone not opened")
-            self._notify(Text("notice.record_failed", reason=error))
+            self._notify(Text("notice.record_failed", reason=why(error)))
             return
         self.paused = False
         beat = 60.0 / opt["loop.bpm"]

@@ -10,8 +10,8 @@ Item {
     readonly property bool narrow: width < 720
     // The editors work only for the page named in the route, so the default page must be named too.
     function settle() { if (!stacked && section === "") app.go("settings:guard") }
-    onStackedChanged: settle()
-    Component.onCompleted: settle()
+    onStackedChanged: Qt.callLater(settle)           // not now: the route is what is creating this page
+    Component.onCompleted: Qt.callLater(settle)
     readonly property var go: Window.window ? Window.window.go : (() => {})
     readonly property var nav: [
         { title: "common.modes", items: [["guard", "section.guard"], ["light", "section.light"], ["loop", "section.loop"], ["echo", "section.echo"]] },

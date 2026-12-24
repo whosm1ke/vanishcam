@@ -3,18 +3,16 @@
 import json
 import re
 
-from PySide6.QtCore import QCoreApplication
 from PySide6.QtQml import QJSEngine
 
 from vanishcam.i18n import LOCALES, Translator
 
 
-def test_qml_translates_exactly_like_python():
+def test_qml_translates_exactly_like_python(qt):
     translator = Translator()
     theme = (LOCALES.parent / "gui" / "qml" / "Theme.qml").read_text(encoding="utf-8")
     functions = re.search(r"    function form\(.*?\n    }\n    function t\(.*?\n    }\n", theme, re.DOTALL)[0]
     del translator.texts["uk"]["common.save"]                # also check the way back to English
-    qt = QCoreApplication.instance() or QCoreApplication([])
     engine = QJSEngine(qt)
     script = f"var S = {{language: 'en'}}; var texts = {json.dumps(translator.texts)};\n{functions}"
     assert not engine.evaluate(script).isError()

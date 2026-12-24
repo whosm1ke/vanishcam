@@ -40,7 +40,7 @@ from .gui import system
 from .gui.editors import Editors
 from .gui.prefs import CHOICES, Prefs, autostart, set_autostart
 from .gui.shell import Shell, State, check_files
-from .i18n import Text, t
+from .i18n import Text, t, why
 from .library import RANDOM
 from .light import LightLibrary, LightRig
 from .looper import LoopStation
@@ -319,7 +319,7 @@ class App(QObject):
             try:
                 self.hub.open_mic()
             except Exception as error:
-                self.show_notice(Text("notice.no_microphone", reason=error))
+                self.show_notice(Text("notice.no_microphone", reason=why(error)))
         if key == "light.look":
             self.rig.look = self.lights.get(opt.extra("light.look", "orb"))
         if key == "sound.on":
@@ -337,7 +337,7 @@ class App(QObject):
             opt.save()
         except OSError as error:
             log.exception("Settings not saved")
-            self.show_notice(Text("notice.settings_not_saved", reason=error))
+            self.show_notice(Text("notice.settings_not_saved", reason=why(error)))
 
     @Slot(str)
     def usePreset(self, name: str) -> None:
@@ -378,7 +378,7 @@ class App(QObject):
             set_autostart(on)
         except OSError as error:
             log.warning("Autostart: %s", error)
-            self.show_notice(Text("notice.autostart_failed", reason=error))
+            self.show_notice(Text("notice.autostart_failed", reason=why(error)))
         self._put_prefs()
 
     # ── Hotkeys ──
@@ -511,7 +511,7 @@ class App(QObject):
             self.profile.save()
         except OSError as error:
             log.exception("Gestures not saved")
-            self.show_notice(Text("notice.changes_not_saved", reason=error))
+            self.show_notice(Text("notice.changes_not_saved", reason=why(error)))
         self._use_profile()
         effects = self.library.all()
         threading.Thread(target=lambda: [self.sound.prepare(effect) for effect in effects],
@@ -659,7 +659,7 @@ class App(QObject):
                 winsound.Beep(880, 160)
             self.post(lambda: self._background_ready(background, share))
         except Exception as error:
-            text = error.args[0] if isinstance(error, UserError) else Text("notice.capture_failed", reason=error)
+            text = error.args[0] if isinstance(error, UserError) else Text("notice.capture_failed", reason=why(error))
             log.exception("Room not captured")
             self.post(lambda: self._background_failed(text))
 

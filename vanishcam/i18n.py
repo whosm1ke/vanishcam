@@ -87,8 +87,10 @@ def why(error: BaseException) -> Text | str:
     if error.args and isinstance(error.args[0], Text):
         return error.args[0]
     if isinstance(error, OSError):
-        return error.strerror or str(error)
-    return Text("reason.damaged_file")
+        return (error.strerror or str(error)).rstrip(".")
+    if isinstance(error, (ValueError, TypeError, KeyError, AttributeError)):
+        return Text("reason.damaged_file")
+    return (str(error).splitlines() or [type(error).__name__])[0].rstrip(".")
 
 
 def english(value: Any) -> Any:

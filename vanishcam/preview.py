@@ -12,7 +12,7 @@ from .base import log
 from .common import Latest
 from .effects import ASH, Effect
 from .gestures import Hand
-from .i18n import Text
+from .i18n import Text, why
 from .light import LightRig
 from .scene import SceneJob, SceneRenderer
 from .settings import FPS
@@ -75,7 +75,7 @@ class PreviewThread(threading.Thread):
                 self.output.put(draw(renderer, matte, elapsed, started))
             except Exception as error:
                 log.exception("Preview failed")
-                self.problem = Text("preview.failed", reason=error)
+                self.problem = Text("preview.failed", reason=why(error))
                 if renderer is not None:
                     renderer.release()
                 renderer = shown_background = None

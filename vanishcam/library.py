@@ -92,7 +92,7 @@ class Library[T]:
         try:
             write_json(self.folder / f"{stem}.json", data)
         except OSError as error:
-            raise UserError(Text("error.save", reason=error)) from error
+            raise UserError(Text("error.save", reason=why(error))) from error
         with self._lock:
             self._own[saved.id] = saved
         return saved
@@ -103,6 +103,6 @@ class Library[T]:
         try:
             (self.folder / f"{item.id.removeprefix(OWN_PREFIX)}.json").unlink(missing_ok=True)
         except OSError as error:
-            raise UserError(Text("error.delete", reason=error)) from error
+            raise UserError(Text("error.delete", reason=why(error))) from error
         with self._lock:
             self._own.pop(item.id, None)

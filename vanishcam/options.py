@@ -424,7 +424,7 @@ class Options:
         try:
             self.save(PRESETS_DIR / f"{name}.json")
         except OSError as error:
-            raise UserError(Text("error.preset_save", reason=error)) from error
+            raise UserError(Text("error.preset_save", reason=why(error))) from error
 
     def delete_preset(self, name: str) -> None:
         (PRESETS_DIR / f"{name}.json").unlink(missing_ok=True)
