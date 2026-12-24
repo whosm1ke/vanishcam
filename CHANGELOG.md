@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.1 (not released yet)
+## 1.0.1 - 2026-12-24
 
 New:
 
