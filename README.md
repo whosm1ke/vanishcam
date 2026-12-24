@@ -100,7 +100,7 @@ Neural networks on your computer find your hands and your outline. The graphics 
 2. Download the installer, `VanishCam-…-setup.exe`, from the [latest release](https://github.com/whosm1ke/vanishcam/releases/latest) and run it. Administrator rights are not needed.
 3. Open **VanishCam** from the Start menu.
 
-The app takes you through three steps: choose the camera, check the virtual one, step out of frame while it captures the room. Then come back and show ✌.
+The app takes you through three steps: choose the camera, check the virtual one, step out of frame while it captures the room. Then come back, show ✌ and see what the call sees.
 
 > [!NOTE]
 > The installer has no paid digital signature yet, so Windows may show "Windows protected your PC". Click **More info → Run anyway**. The installer is built from this code by [GitHub Actions](.github/workflows/release.yml), and its SHA-256 is next to it on the release page.
@@ -154,19 +154,19 @@ If the camera is not in the list of Google Meet, restart the browser completely.
 
 ## Gestures and hotkeys
 
-Hold a gesture for half a second. The same gesture hides you and brings you back.
+Hold a gesture for half a second. The same gesture hides you and brings you back. At first only ✌ is on, so that ordinary hand movements do nothing. Turn the others on when you need them: **Settings → Gestures**.
 
 | Show | What happens |
 |---|---|
-| ✌ Two fingers (V) | Ash |
+| ✌ Two fingers (V) | Vanish the way chosen in the main window |
 | 🤟 Index, little finger and thumb | Vortex |
 | ✌✌ V with both hands | Teleport |
 | ✊ → ✋ Fist, then open palm | Flame |
 | ☝ Index finger up, 0.7 seconds | Light on or off |
-| 👍 Thumb up | Hang the light or take it back |
-| ✊✊ Two fists, 0.6 seconds | Record a band layer |
+| 👍 Thumb up | Leave the light in the air or take it back |
+| ✊✊ Two fists, 0.6 seconds | Record a copy for the band |
 
-You can change every combination, build sequences of up to four gestures and teach the app a gesture of your own: **Settings → Gestures**.
+There you can also change every gesture, build sequences of up to four and teach the app one of your own.
 
 <details>
 <summary><b>All hotkeys</b></summary>
@@ -178,18 +178,18 @@ They work in any program. Change the letters in **Settings → Hotkeys**.
 | Action | Keys |
 |---|---|
 | Vanish or reappear | Ctrl+Alt+V |
-| Capture the room again | Ctrl+Alt+B |
+| Capture the empty room | Ctrl+Alt+B |
 | Gestures on or off | Ctrl+Alt+G |
 | Invisible household | Ctrl+Alt+H |
 | Light: on or off | Ctrl+Alt+L |
-| Light: hang or take | Ctrl+Alt+P |
+| Light: leave in the air or take in hand | Ctrl+Alt+P |
 | Light: next look | Ctrl+Alt+N |
-| Band: record or finish a layer | Ctrl+Alt+R |
-| Band: remove the last layer | Ctrl+Alt+Z |
-| Band: remove all layers | Ctrl+Alt+X |
+| Band: start or finish recording a copy | Ctrl+Alt+R |
+| Band: remove the last copy | Ctrl+Alt+Z |
+| Band: remove all copies | Ctrl+Alt+X |
 | Motion echo | Ctrl+Alt+E |
 
-To use a gesture again, lower your hand first. If one combination is the beginning of another, the shorter one fires 1.5 seconds later, because the app waits for the continuation.
+To use a gesture again, lower your hand first. If a gesture is the beginning of a sequence, it fires 1.5 seconds later, because the app waits for the continuation.
 
 </details>
 
@@ -207,10 +207,10 @@ Checked against the code:
 
 <br>
 
-- **Downloads.** On the first start about 9 MB come from Google's servers. When you first turn on the light or household mode, up to 50 MB come from Hugging Face and up to 39 MB from GitHub. The accurate mask model is another 16 MB from Google.
+- **Downloads.** On the first start about 9 MB come from Google's servers. When you first turn on the light or household mode, up to 50 MB come from Hugging Face and up to 39 MB from GitHub. The accurate outline is another 16 MB from Google.
 - **Known faces** are saved in `faces.json` as sets of numbers, without photos. This is still biometric data. Add only people who agree, and remove them in the settings when it is no longer needed.
 - **Your own gestures** are saved in `profile.json` as coordinates of 21 points of the hand, without pictures.
-- **The microphone** is turned on only to record a band layer and for a light that pulses to your voice. The recordings stay in memory and are gone when you quit.
+- **The microphone** is turned on only to record a copy for the band and for a light that pulses to your voice. The recordings stay in memory and are gone when you quit.
 - **The log** holds the names of the camera, the microphone and the graphics card, the messages of the app with the names you gave to things, and the details of errors, which can include file paths. It is not sent anywhere. Look through it before you attach it to a public issue.
 - **Telemetry of the libraries.** It is turned off in the code for `onnxruntime`. `mediapipe` is fixed at 0.10.33, because the later releases that were checked (0.10.35, 1.0.0, 1.0.1 and 1.5.0) send usage metrics to Google.
 
@@ -220,6 +220,7 @@ Checked against the code:
 
 - The interface is in English and Ukrainian. Switch it on the first step, in **Settings → Language and look**, or in the tray menu. It changes at once.
 - The close button hides the window in the tray, near the clock. To quit, use **Quit** in the tray menu.
+- To choose another camera, click its name in the main window. A new camera needs a new picture of the room.
 - The room is captured at every start, because its picture is kept only in memory. Do not move the camera afterwards. If the light changes a lot, press **Ctrl+Alt+B** and step out again.
 - While you are hidden, a small indicator floats over the call. People you share your screen with do not see it (Windows 10 version 2004 and newer).
 
@@ -258,9 +259,9 @@ To undo all this, choose your usual microphone in the call and untick **Listen t
 
 <br>
 
-Settings are saved automatically, and most of them apply at once. Resolution, frame rate, camera access, the mask model and the particle multiplier apply after a restart, and the app offers a button for it.
+Settings are saved automatically, and most of them apply at once. Resolution, frame rate, camera connection, outline accuracy and the number of particles apply after a restart, and the app offers a button for it.
 
-**Presets** switch many settings together: Workday, Dark evening, Stream, Concert, Dance, Noir and Clean video. You can save your own.
+**Presets** switch many settings together: Workday, Dark evening, Stream, Concert, Dance and Noir. **Everything off** brings back plain video. You can save your own.
 
 | What | Where |
 |---|---|
@@ -279,13 +280,13 @@ Every effect or light of your own is a separate `.json` file. To share one, send
 
 | What you see | What to do |
 |---|---|
-| **The camera gives no picture** | Close the other program that uses it. Check Windows Settings → Privacy & security → Camera. If that does not help, change **Settings → System → Camera access**. |
+| **The camera gives no picture** | Close the other program that uses it. Check Windows Settings → Privacy & security → Camera. If that does not help, change **Settings → System → Camera connection**. |
 | **The virtual camera is busy** | Stop the virtual camera in OBS or close OBS. Check that a second copy of VanishCam is not running. |
 | **The call shows the OBS placeholder** | VanishCam is not running. Start it. |
-| **A gesture does not fire, or fires by accident** | Open **Settings → Gestures**: the name and the score are under the video. Set **Confidence threshold** a little lower than the score you see, or turn off the combination that gets in the way. |
-| **The outline is rough** | Add light. You can also try **Settings → System → Mask model → Accurate**: the outline is cleaner, but your video updates about 15 times a second during an effect. |
-| **The animation stutters** | Lower **Particle multiplier**, **Light accuracy** or the resolution. |
-| **A stranger is visible at the edges** | Raise **Margin around others** and **Time margin**. Capture the room again when nobody is in it. |
+| **A gesture does not fire, or fires by accident** | Open **Settings → Gestures**: the name and the score are under the video. Set **How clear a gesture must be** a little lower than the score you see, or turn off the gesture that gets in the way. |
+| **The outline is rough** | Add light. You can also try **Settings → System → Outline accuracy → High**: the outline is cleaner, but your video updates about 15 times a second during an effect. |
+| **The animation stutters** | Lower **Number of particles**, **Light accuracy** or the resolution. |
+| **A stranger is visible at the edges** | Raise **Margin around others** and **Video delay to hide people in advance**. Capture the room again when nobody is in it. |
 | **"DLL load failed"** | Install [Microsoft Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe). |
 | **Something else** | Open the log: **Settings → Language and look → Log**. |
 
