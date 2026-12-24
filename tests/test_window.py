@@ -101,6 +101,18 @@ def test_all_pages_open_in_all_sizes_and_languages(window):
                 window.open(page, size)
 
 
+def test_shutter_tells_leaving_from_coming_back(window):
+    """While the person was coming back, the plate said that they were still visible."""
+    def texts():
+        return {str(item.property("text")) for item in window.items() if item.inherits("QQuickText")}
+    window.app.state.put(cameraName="Test", locked=False, moving=True, share=0.5, hidden=True)
+    window.settle()
+    assert {"Vanishing", "still visible on the call"} <= texts()
+    window.app.state.put(hidden=False)
+    window.settle()
+    assert {"Reappearing", "already visible on the call"} <= texts()
+
+
 def test_going_through_the_sections_leaves_no_errors(window):
     window.open("settings:picture")
     for name in ("Mask", "Presets", "System", "Hotkeys", "Effect sounds", "Language and look"):

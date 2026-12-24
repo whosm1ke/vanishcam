@@ -12,6 +12,7 @@ Fixed:
 - Several notices in a row replaced each other before anybody could read them.
 - A damaged settings file was overwritten by the next change. It is now kept aside.
 - Uneven letters at the scale of 125% and 150%.
+- While you were coming back, the shutter said that you were still visible.
 
 Changed:
 

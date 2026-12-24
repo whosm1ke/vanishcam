@@ -92,7 +92,7 @@ T.AbstractButton {
                 title: shutter.locked ? shutter.lockTitle : shutter.plateTitle !== "" ? shutter.plateTitle : S.gone ? Theme.t("common.youre_hidden")
                     : S.moving ? (S.hidden ? Theme.t("common.vanishing") : Theme.t("common.reappearing")) : Theme.t("common.vanish")
                 note: shutter.locked ? shutter.lockNote : shutter.plateTitle !== "" ? shutter.plateNote
-                    : S.gone ? (shutter.form === "full" ? Theme.t("shutter.the_call_sees_an_empty") : Theme.t("shutter.an_empty_room")) : S.moving ? Theme.t("shutter.still_visible_on_the_call") : shutter.keys
+                    : S.gone ? (shutter.form === "full" ? Theme.t("shutter.the_call_sees_an_empty") : Theme.t("shutter.an_empty_room")) : S.moving ? Theme.t(S.hidden ? "shutter.still_visible_on_the_call" : "shutter.already_visible") : shutter.keys
                 mark: Item {
                     anchors.fill: parent
                     Icon { visible: shutter.locked; anchors.centerIn: parent; name: "lock"; size: shutter.z_.lens * 0.47; stroke: 1.4; color: Theme.ink2 }

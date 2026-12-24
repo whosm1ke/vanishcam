@@ -409,7 +409,8 @@ class Shell(QObject):
         state = self._app.state
         kind = "problem" if state.get("problem") or state.get("cameraLost") else (
             "moving" if state.get("moving") else "closed" if state.get("gone") else "open")
-        text = t({"problem": "tray.needs_attention", "moving": "tray.still_visible", "closed": "tray.hidden",
+        moving = "tray.still_visible" if state.get("hidden") else "tray.already_visible"       # leaving or coming back
+        text = t({"problem": "tray.needs_attention", "moving": moving, "closed": "tray.hidden",
                   "open": "tray.visible"}[kind])
         shown = kind, text, system.taskbar_is_dark()
         if shown != self._tray_shown and self._tray is not None:

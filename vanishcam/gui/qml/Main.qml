@@ -55,7 +55,7 @@ Window {
                     anchors.centerIn: parent
                     spacing: 8
                     StateMark { closed: S.gone; color: S.gone ? Theme.plateInk : Theme.ink; anchors.verticalCenter: parent.verticalCenter }
-                    Txt { text: S.gone ? Theme.t("common.youre_hidden") : S.moving ? Theme.t("window.still_visible") : Theme.t("common.youre_visible"); size: 13; font.weight: Font.Medium; color: S.gone ? Theme.plateInk : Theme.ink }
+                    Txt { text: S.gone ? Theme.t("common.youre_hidden") : S.moving ? Theme.t(S.hidden ? "window.still_visible" : "window.already_visible") : Theme.t("common.youre_visible"); size: 13; font.weight: Font.Medium; color: S.gone ? Theme.plateInk : Theme.ink }
                 }
             }
             Key {
