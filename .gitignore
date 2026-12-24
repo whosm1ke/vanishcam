@@ -1,0 +1,41 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Logs
+*.log
+*.log.*
+
+# Downloaded models: the app gets them itself
+/models/
+*.task
+*.tflite
+*.onnx
+
+# What the app makes for one person: settings, gestures, faces, sounds, captured rooms
+/sounds/
+/effects/
+/lights/
+/presets/
+/backgrounds/
+config.json
+profile.json
+profile.broken-*.json
+faces.json
+ui.json
+
+# Local files
+/backup/
+.env
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+desktop.ini

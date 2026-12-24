@@ -1,0 +1,77 @@
+import QtQuick
+import QtQuick.Templates as T
+
+Column {
+    id: pane
+    property string recording: ""
+    readonly property var actions: [["toggle", "option.system.key_toggle"], ["background", "option.system.key_background"], ["gesture", "section.gesture"], ["guard", "section.guard"], ["light", "option.system.key_light"], ["pin", "option.system.key_pin"], ["next", "option.system.key_next"], ["record", "option.system.key_record"], ["undo", "option.system.key_undo"], ["clear", "option.system.key_clear"], ["echo", "section.echo"]]
+    Head { title: Theme.t("common.hotkeys"); note: Theme.t("hotkeys.they_work_in_any_app"); Key { text: Theme.t("hotkeys.restore_defaults"); implicitHeight: 40; onClicked: app.resetHotkeys() } }
+    component Cap: Rectangle {
+        property string text
+        width: Math.max(24, label.implicitWidth + 12)
+        height: 22
+        radius: 5
+        color: Theme.key
+        border { width: 1; color: Theme.edge }
+        Rectangle { z: -1; y: 1.5; width: parent.width; height: parent.height; radius: 5; color: Theme.edge }
+        Txt { id: label; anchors.centerIn: parent; size: 12; font.weight: Font.Medium; text: parent.text }
+    }
+    Repeater {
+        model: pane.actions
+        Item {
+            id: line
+            required property var modelData
+            readonly property string name: modelData[0]
+            readonly property string letter: S["system_key_" + name]
+            readonly property bool waits: pane.recording === name
+            readonly property bool busy: S.busyKeys.indexOf(name) >= 0
+            width: pane.width
+            height: 43
+            Rectangle { width: parent.width; height: 1; color: Theme.line }
+            Txt { height: parent.height; text: Theme.t(line.modelData[1]) }
+            Row {
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                spacing: 14
+                Txt { visible: line.waits; height: 34; color: Theme.ink2; text: Theme.t("hotkeys.press_a_letter_delete_removes") }
+                Row { visible: line.busy && !line.waits; height: 34; spacing: 7
+                    Icon { anchors.verticalCenter: parent.verticalCenter; name: "warn"; stroke: 1.5; color: Theme.err }
+                    Txt { height: 34; color: Theme.err; font.weight: Font.Medium; text: Theme.t("hotkeys.ctrl_alt_is_taken_by", { letter: line.letter }) } }
+                T.AbstractButton {
+                    id: keys
+                    implicitWidth: caps.implicitWidth + 12
+                    implicitHeight: 34
+                    hoverEnabled: true
+                    focusPolicy: Qt.StrongFocus
+                    Accessible.name: Theme.t(line.modelData[1]) + ": " + (line.letter ? "Ctrl Alt " + line.letter : Theme.t("hotkeys.no_key"))
+                    onClicked: { pane.recording = line.name; forceActiveFocus() }
+                    onActiveFocusChanged: if (!activeFocus && line.waits) pane.recording = ""
+                    Keys.onPressed: event => {
+                        if (!line.waits) { if (event.key === Qt.Key_Return) { click(); event.accepted = true } return }
+                        event.accepted = true
+                        if (event.key === Qt.Key_Escape) pane.recording = ""
+                        else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) { app.setHotkey(line.name, ""); pane.recording = "" }
+                        else if (event.nativeVirtualKey >= 65 && event.nativeVirtualKey <= 90) { app.setHotkey(line.name, String.fromCharCode(event.nativeVirtualKey)); pane.recording = "" }
+                    }
+                    Keys.onShortcutOverride: event => event.accepted = line.waits
+                    background: Item {
+                        Rectangle { anchors.fill: parent; radius: 8; color: line.waits ? Theme.recess : keys.hovered ? Theme.soft : "transparent"; border { width: line.waits ? 2 : 0; color: Theme.ink } }
+                        Focus { of: keys; visible: keys.visualFocus && !line.waits; radius: 11 }
+                    }
+                    contentItem: Item {
+                        Row {
+                            id: caps
+                            anchors.centerIn: parent
+                            spacing: 5
+                            Cap { text: "Ctrl"; visible: line.letter !== "" || line.waits }
+                            Cap { text: "Alt"; visible: line.letter !== "" || line.waits }
+                            Cap { visible: !line.waits && line.letter !== ""; text: line.letter }
+                            Rectangle { visible: line.waits; width: 24; height: 22; radius: 5; color: "transparent"; border { width: 1.5; color: Theme.ink2 } Rectangle { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 4 } width: 12; height: 4; radius: 2; color: Theme.brass } }
+                            Txt { visible: line.letter === "" && !line.waits; height: 22; color: Theme.ink2; text: Theme.t("hotkeys.no_key") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Rectangle { width: parent.width; height: 1; color: Theme.line }
+}

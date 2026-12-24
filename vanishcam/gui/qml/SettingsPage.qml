@@ -1,0 +1,83 @@
+import QtQuick
+import QtQuick.Templates as T
+
+Item {
+    id: page
+    readonly property string section: S.route.split(":")[1] || "guard"
+    readonly property bool narrow: width < 720
+    readonly property var go: Window.window ? Window.window.go : (() => {})
+    readonly property var nav: [
+        { title: "common.modes", items: [["guard", "section.guard"], ["light", "section.light"], ["loop", "section.loop"], ["echo", "section.echo"]] },
+        { title: "settings.picture_and_sound", items: [["picture", "section.picture"], ["mask", "section.mask"], ["sound", "section.sound"]] },
+        { title: "settings.control", items: [["gesture", "section.gesture"], ["hotkeys", "common.hotkeys"]] },
+        { title: "settings.app", items: [["look", "common.look_and_startup"], ["system", "section.system"], ["sets", "common.presets"]] }]
+
+    Flickable {
+        id: menu
+        x: 16
+        width: page.narrow ? 188 : 232
+        height: parent.height
+        contentHeight: column.height + 16
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        Column {
+            id: column
+            width: parent.width
+            spacing: 1
+            Field { id: words; width: parent.width; implicitHeight: 38; leftPadding: 38; placeholderText: Theme.t("settings.find_a_setting"); name: Theme.t("settings.search_settings"); Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 15; stroke: 1.5; color: Theme.inkRecess } }
+            Repeater {
+                model: page.nav
+                Column {
+                    required property var modelData
+                    width: column.width
+                    spacing: 1
+                    Txt { height: 28; topPadding: 9; leftPadding: 12; size: 12; color: Theme.ink2; text: Theme.t(modelData.title) }
+                    Repeater {
+                        model: modelData.items
+                        T.AbstractButton {
+                            id: item
+                            required property var modelData
+                            readonly property bool on: page.section === modelData[0] && words.text.trim() === ""
+                            width: column.width
+                            height: 32
+                            hoverEnabled: true
+                            focusPolicy: Qt.StrongFocus
+                            Accessible.role: Accessible.PageTab
+                            Accessible.name: Theme.t(modelData[1])
+                            Accessible.selected: on
+                            Keys.onReturnPressed: click()
+                            onClicked: { words.text = ""; page.go("settings:" + modelData[0]) }
+                            background: Item {
+                                Rectangle { anchors.fill: parent; radius: 7; color: item.on || item.hovered ? Theme.soft : "transparent"; border { width: item.on ? 1 : 0; color: Theme.edge } }
+                                Focus { of: item; anchors.margins: -1; radius: 8 }
+                            }
+                            contentItem: Item {
+                                Txt { x: 12; width: parent.width - (item.on ? 40 : 18); height: parent.height; elide: Text.ElideRight; text: Theme.t(item.modelData[1]); font.weight: item.on ? Font.DemiBold : Font.Normal }
+                                Rectangle { visible: item.on; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } width: page.narrow ? 12 : 18; height: 5; radius: 2.5; color: Theme.brass }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Flickable {
+        id: scroll
+        x: menu.x + menu.width + (page.narrow ? 16 : 32)
+        width: parent.width - x - 8
+        height: parent.height
+        contentHeight: pane.height + 24
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        T.ScrollBar.vertical: Bar { }
+        Loader {
+            id: pane
+            width: scroll.width - 16
+            source: words.text.trim() !== "" ? "SearchPane.qml" : ({ guard: "GuardPane.qml", light: "LightPane.qml", loop: "LoopPane.qml", gesture: "GesturesPane.qml", hotkeys: "HotkeysPane.qml", look: "LookPane.qml", sets: "SetsPane.qml" })[page.section] || "SectionPane.qml"
+            onSourceChanged: scroll.contentY = 0
+            Binding { target: pane.item; property: "words"; value: words.text.trim(); when: pane.status === Loader.Ready && pane.item.hasOwnProperty("words") }
+            Binding { target: pane.item; property: "section"; value: page.section; when: pane.status === Loader.Ready && pane.item.hasOwnProperty("section") }
+        }
+    }
+}

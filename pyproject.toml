@@ -1,0 +1,67 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vanishcam"
+dynamic = ["version"]
+description = "Vanish from your webcam in a cloud of particles on a hand gesture, live in Zoom, Meet, Teams and Discord."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+authors = [{ name = "Michael Chernysh" }]
+license = "MIT AND OFL-1.1"         # the code is MIT, the bundled Geologica font is OFL
+license-files = ["LICENSE", "THIRD_PARTY_LICENSES.md", "vanishcam/gui/fonts/OFL.txt"]
+classifiers = [
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: End Users/Desktop",
+    "Natural Language :: English",
+    "Natural Language :: Ukrainian",
+    "Operating System :: Microsoft :: Windows :: Windows 10",
+    "Operating System :: Microsoft :: Windows :: Windows 11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Video",
+]
+# The versions are exact because they were tested together. constraints.txt also fixes what they bring along.
+dependencies = [
+    # Not the latest on purpose: 0.10.33 has the Tasks API and sends no usage statistics to Google.
+    # The later releases that were checked (0.10.35, 1.0.0, 1.0.1 and 1.5.0) do.
+    "mediapipe==0.10.33",
+    # The contrib build, because mediapipe requires it. Do not add plain opencv-python: both write to the same cv2 folder.
+    "opencv-contrib-python==5.1.0.95",
+    "numpy==2.5.5",
+    "moderngl==5.13.0",
+    "pyvirtualcam==0.15.0",
+    "PySide6-Essentials==6.12.1",
+    "sounddevice==0.5.6",
+    "pillow==13.0.0",
+    "cv2-enumerate-cameras==1.4.0",
+    "onnxruntime-directml==1.24.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9,<10", "ruff>=0.14,<1"]
+
+[project.gui-scripts]
+vanishcam = "vanishcam.__main__:run"
+
+[tool.hatch.version]
+path = "vanishcam/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["vanishcam"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4"]
+ignore = ["UP031"]                # % formatting suits the shader sources: braces are part of GLSL
+
+[tool.ruff.lint.per-file-ignores]
+"vanishcam/scene.py" = ["E501"]           # shader code
+"vanishcam/gui/icons.py" = ["E501"]       # SVG paths
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
